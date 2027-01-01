@@ -1,0 +1,90 @@
+{
+  "model_design": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+  "model_clone": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+  "license": "Apache 2.0",
+  "dtype": "bfloat16",
+  "device": "cpu",
+  "voices": {
+    "garganta": {
+      "prompt": "A 45-year-old man from Madrid, Spain, speaking crisp Castilian Spanish with clear interdental z and c pronunciation, no Latin American or Andalusian accent. Legendary radio narrator voice: deep resonant baritone, rich chest voice, velvety smooth like butter, confident, warm, and captivating. Brisk, fluid, controlled pacing; clean dry studio microphone speech with zero fillers, laughs, breaths, or interjections.",
+      "seed_elegida": 101,
+      "calib_text": "Clara cerró la ventana y contempló la plaza azul en silencio, mientras escuchaba el corazón de la ciudad.",
+      "intentos": [
+        {
+          "seed": 101,
+          "dur_sec": 7.34,
+          "f0_med": 114.7,
+          "f0_min": 71.1,
+          "hnr_voiced_db": 13.71,
+          "mel_st": 3.37,
+          "asr_diffs_count": 0
+        },
+        {
+          "seed": 202,
+          "dur_sec": 13.96,
+          "f0_med": 146.2,
+          "f0_min": 58.5,
+          "hnr_voiced_db": 16.27,
+          "mel_st": 5.74,
+          "asr_diffs_count": 0
+        },
+        {
+          "seed": 303,
+          "dur_sec": 7.87,
+          "f0_med": 117.4,
+          "f0_min": 57.3,
+          "hnr_voiced_db": 8.77,
+          "mel_st": 4.29,
+          "asr_diffs_count": 0
+        }
+      ]
+    },
+    "vibrato": {
+      "prompt": "A 35-year-old woman from Madrid, Spain, speaking clear peninsular Castilian Spanish with distinct interdental z and c pronunciation. Velvety, golden, resonant timbre with the warm woody color of a reed flute; elegant, charismatic, soft, and intimate. Smooth, continuous audiobook narration with natural varied melody and zero falsetto breaks, zero fillers, clean close microphone.",
+      "seed_elegida": 202,
+      "calib_text": "Clara cerró la ventana y contempló la plaza azul en silencio, mientras escuchaba el corazón de la ciudad.",
+      "intentos": [
+        {
+          "seed": 101,
+          "dur_sec": 8.01,
+          "f0_med": 205.4,
+          "f0_min": 152.5,
+          "hnr_voiced_db": 16.31,
+          "mel_st": 2.54,
+          "asr_diffs_count": 0
+        },
+        {
+          "seed": 202,
+          "dur_sec": 7.23,
+          "f0_med": 216.2,
+          "f0_min": 157.2,
+          "hnr_voiced_db": 17.59,
+          "mel_st": 2.44,
+          "asr_diffs_count": 0
+        },
+        {
+          "seed": 303,
+          "dur_sec": 7.7,
+          "f0_med": 200.5,
+          "f0_min": 75.3,
+          "hnr_voiced_db": 15.15,
+          "mel_st": 2.68,
+          "asr_diffs_count": 0
+        }
+      ]
+    },
+    "vibrato_quiebro": {
+      "prompt": "A 35-year-old woman from Madrid, Spain, bright-warm golden voice around 210 Hz, clear peninsular Castilian Spanish with distinct interdental z and c pronunciation. Velvety, resonant timbre like a reed flute; elegant, charismatic, soft, and intimate, with a very brief, delicate, ultra-fast vocal flip between chest voice and light falsetto on the longest stressed vowels. Clean close microphone.",
+      "seed": 202,
+      "text": "En el silencio dorado de la madrugada, su voz acarició cada palabra con calma.",
+      "dur_sec": 5.2,
+      "gen_sec": 59.81,
+      "f0_med": 212.4,
+      "f0_min": 160.1,
+      "mel_st": 2.31,
+      "hnr_voiced_db": 15.29,
+      "asr_diffs_count": 0,
+      "kept": true
+    }
+  }
+}
