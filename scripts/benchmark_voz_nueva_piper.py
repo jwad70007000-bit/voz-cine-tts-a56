@@ -86,9 +86,20 @@ def load_model(key: str):
     return sess, id_map, sr, info["sid"], input_names, cfg
 
 
-def synth_once(sess, input_names, id_map, sid, text: str, lex: dict, noise_scale: float, length_scale: float, noise_w: float):
+def encode_piper_with_secondary(phonemes: str, id_map: dict[str, list[int]]) -> np.ndarray:
+    """Codifica fonemas conservando el acento secundario ˌ (id 121 en es_ES-sharvard-medium)."""
+    seq = list(id_map["^"]) + list(id_map["_"])
+    for c in phonemes:
+        if c in id_map:
+            seq.extend(id_map[c])
+            seq.extend(id_map["_"])
+    seq.extend(id_map["$"])
+    return np.array([seq], dtype=np.int64)
+
+
+def synth_once(sess, input_names, id_map, sid, text: str, lex: dict, noise_scale: float, length_scale: float, noise_w: float, keep_secondary: bool = False):
     ph = bd.phonemize_text(text, lex)
-    inp = bd.encode_piper(ph, id_map)
+    inp = encode_piper_with_secondary(ph, id_map) if keep_secondary else bd.encode_piper(ph, id_map)
     feeds = {
         "input": inp,
         "input_lengths": np.array([inp.shape[1]], dtype=np.int64),
@@ -415,7 +426,7 @@ def measure_full(label: str, wav: np.ndarray, sent_wavs: list, sent_texts: list,
     }
 
 
-def measure_sz(sess, input_names, id_map, sid, sr: int, lex: dict, noise_scale: float, length_scale: float, noise_w: float, is_male: bool, target_f0_med: float = 0.0, formant_ratio: float = 1.0, apply_eq: bool = False):
+def measure_sz(sess, input_names, id_map, sid, sr: int, lex: dict, noise_scale: float, length_scale: float, noise_w: float, is_male: bool, target_f0_med: float = 0.0, formant_ratio: float = 1.0, apply_eq: bool = False, keep_secondary: bool = False):
     upper = min(10000.0, sr * 0.48)
     win = int(0.025 * sr)
     hop = int(0.005 * sr)
@@ -431,8 +442,8 @@ def measure_sz(sess, input_names, id_map, sid, sr: int, lex: dict, noise_scale: 
     deltas = []
     pairs = []
     for ws, wz in bd.MINIMAL_PAIRS:
-        rs, _ = synth_once(sess, input_names, id_map, sid, ws, lex, noise_scale, length_scale, noise_w)
-        rz, _ = synth_once(sess, input_names, id_map, sid, wz, lex, noise_scale, length_scale, noise_w)
+        rs, _ = synth_once(sess, input_names, id_map, sid, ws, lex, noise_scale, length_scale, noise_w, keep_secondary=keep_secondary)
+        rz, _ = synth_once(sess, input_names, id_map, sid, wz, lex, noise_scale, length_scale, noise_w, keep_secondary=keep_secondary)
         if apply_eq or target_f0_med > 0:
             rs = master_voice(rs, sr, is_male=is_male, target_f0_med=target_f0_med, formant_ratio=formant_ratio, apply_eq=apply_eq)
             rz = master_voice(rz, sr, is_male=is_male, target_f0_med=target_f0_med, formant_ratio=formant_ratio, apply_eq=apply_eq)
@@ -450,7 +461,7 @@ def measure_sz(sess, input_names, id_map, sid, sr: int, lex: dict, noise_scale: 
     }
 
 
-def run_piper_audit(key: str, wm, *, takes: int = 1, noise_scale: float = 0.50, length_scale: float = 1.0, noise_w: float = 0.333, is_male: bool = True, master: bool = False, target_f0_med: float = 0.0, formant_ratio: float = 1.0, pitch_range_factor: float = 1.08, pause_scale: float = 1.0, export_mp3: Path | None = None):
+def run_piper_audit(key: str, wm, *, takes: int = 1, noise_scale: float = 0.50, length_scale: float = 1.0, noise_w: float = 0.333, is_male: bool = True, master: bool = False, target_f0_med: float = 0.0, formant_ratio: float = 1.0, pitch_range_factor: float = 1.08, pause_scale: float = 1.0, keep_secondary: bool = False, export_mp3: Path | None = None):
     sess, id_map, sr, sid, input_names, cfg = load_model(key)
     lex = bd.load_lexicon()
     chunks = bd.split_into_reading_chunks(bd.PASSAGE, deleite_clause_split=True)
@@ -461,7 +472,7 @@ def run_piper_audit(key: str, wm, *, takes: int = 1, noise_scale: float = 0.50, 
         best_raw, best_sc = None, -1e9
         ts0 = time.perf_counter()
         for _ in range(takes):
-            raw, ph_n = synth_once(sess, input_names, id_map, sid, ch["text"], lex, noise_scale, length_scale, noise_w)
+            raw, ph_n = synth_once(sess, input_names, id_map, sid, ch["text"], lex, noise_scale, length_scale, noise_w, keep_secondary=keep_secondary)
             if takes > 1:
                 if is_male:
                     sc = score_take_range(raw, sr, ph_n, length_scale, 55.0, 250.0, 72.0)
@@ -498,7 +509,7 @@ def run_piper_audit(key: str, wm, *, takes: int = 1, noise_scale: float = 0.50, 
 
     full_wav = np.concatenate(parts)
     m = measure_full(f"{key}_{'master' if master else 'raw'}", full_wav, sent_wavs, sent_texts, sr, t_onnx_score, is_male, wm)
-    sz = measure_sz(sess, input_names, id_map, sid, sr, lex, noise_scale, length_scale, noise_w, is_male, target_f0_med=target_f0_med if master else 0.0, formant_ratio=formant_ratio, apply_eq=master)
+    sz = measure_sz(sess, input_names, id_map, sid, sr, lex, noise_scale, length_scale, noise_w, is_male, target_f0_med=target_f0_med if master else 0.0, formant_ratio=formant_ratio, apply_eq=master, keep_secondary=keep_secondary)
     m["sz"] = sz
     m["license"] = MODELS[key]["license"]
 
@@ -525,10 +536,47 @@ def run_piper_audit(key: str, wm, *, takes: int = 1, noise_scale: float = 0.50, 
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only-n1b", action="store_true", help="Genera solo N1b_garganta_piper.mp3 conservando ˌ, noise_scale=0.45, noise_w=0.35")
+    args = ap.parse_args()
+
     from faster_whisper import WhisperModel
     wm = WhisperModel("small", device="cpu", compute_type="int8")
     SCRATCH_OUT.mkdir(parents=True, exist_ok=True)
     MUESTRAS_NUEVA.mkdir(parents=True, exist_ok=True)
+
+    if args.only_n1b:
+        print("=== N1b · GARGANTA (Camino A corregido: CON ˌ, noise_scale=0.45, noise_w=0.35) ===")
+        res = run_piper_audit(
+            "sharvard_m", wm,
+            takes=4,
+            noise_scale=0.45,
+            length_scale=0.98,
+            noise_w=0.35,
+            is_male=True,
+            master=True,
+            target_f0_med=106.0,
+            formant_ratio=1.0,
+            pitch_range_factor=1.12,
+            pause_scale=0.84,
+            keep_secondary=True,
+            export_mp3=MUESTRAS_NUEVA / "N1b_garganta_piper.mp3",
+        )
+        res["params"] = {
+            "base": "es_ES-sharvard-medium (sid=0)",
+            "keep_secondary_stress": True,
+            "secondary_stress_id": 121,
+            "noise_scale": 0.45,
+            "noise_w": 0.35,
+            "length_scale": 0.98,
+            "takes": 4,
+            "target_f0_med": 106.0,
+            "formant_ratio": 1.0,
+        }
+        out_p = SCRATCH_OUT / "n1b_report.json"
+        out_p.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Saved {out_p}")
+        return
 
     report = {"raw_audit": {}, "final_samples": {}}
 
