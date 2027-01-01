@@ -636,6 +636,323 @@
         ]
       },
       "sz_minimal_pairs": null
+    },
+    "m3": {
+      "label": "HOMBRE (radio, ~45 años, Madrid)",
+      "description": "(A 45-year-old man from Madrid, Spain, Castilian Spanish accent with clear interdental z and c, deep resonant warm voice, rhythmic radio narrator)",
+      "calib_text": "Lucía cerró la puerta azul de la plaza y dejó una taza sobre la mesa sin prisa.",
+      "seeds_lora": [
+        {
+          "seed": 11,
+          "f0_med": 144.8,
+          "mel_st": 2.06,
+          "hnr_cc": 10.03,
+          "sz_int_db": 10.32,
+          "asr_err": 0
+        },
+        {
+          "seed": 22,
+          "f0_med": 142.1,
+          "mel_st": 2.26,
+          "hnr_cc": 8.45,
+          "sz_int_db": 8.65,
+          "asr_err": 0
+        },
+        {
+          "seed": 33,
+          "f0_med": 142.6,
+          "mel_st": 4.13,
+          "hnr_cc": 9.06,
+          "sz_int_db": 8.46,
+          "asr_err": 0
+        }
+      ],
+      "seeds_fallback": [],
+      "lucia": {
+        "voice": "m3",
+        "label": "HOMBRE (radio, ~45 años, Madrid)",
+        "mp3": "M3_hombre_radio.mp3",
+        "mp3_bytes": 1274925,
+        "ref_used": {
+          "seed": 33,
+          "wav": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/d0fce4cf-1853-43ca-83b0-4c4d4971afdb/scratch/fase2_out/m3_screen_lora/seed_33.wav",
+          "gen_sec": 115.33,
+          "rtf": 24.49,
+          "ac": {
+            "sr": 48000,
+            "dur": 4.71,
+            "f0_med": 142.6,
+            "f0_p05": 89.6,
+            "f0_min": 80.3,
+            "mel_st": 4.13,
+            "hnr_cc": 9.06
+          },
+          "asr_hyp": "Lucía cerró la puerta azul de la plaza y dejó una taza sobre la mesa sin prisa.",
+          "asr_diffs_count": 0,
+          "asr_diffs": [],
+          "sz_internal": {
+            "delta_db": 8.46,
+            "s_median_db": -2.33,
+            "theta_median_db": -10.79,
+            "s_words": [
+              [
+                "sobre",
+                -3.7
+              ],
+              [
+                "mesa",
+                -0.0
+              ],
+              [
+                "sin",
+                -1.6
+              ],
+              [
+                "prisa",
+                -3.1
+              ]
+            ],
+            "theta_words": [
+              [
+                "lucía",
+                -8.7
+              ],
+              [
+                "cerró",
+                -14.3
+              ],
+              [
+                "azul",
+                -19.4
+              ],
+              [
+                "plaza",
+                -9.2
+              ],
+              [
+                "taza",
+                -10.8
+              ]
+            ]
+          },
+          "source_mode": "lora"
+        },
+        "sr": 48000,
+        "dur_s": 39.77,
+        "gen_sec": 723.0,
+        "rtf": 18.18,
+        "ppm": 150.9,
+        "ac": {
+          "sr": 48000,
+          "dur": 39.77,
+          "f0_med": 111.6,
+          "f0_p05": 83.9,
+          "f0_min": 57.8,
+          "mel_st": 4.09,
+          "hnr_cc": 9.23
+        },
+        "vol_sd": 0.61,
+        "asr_hyp": "La primera vez que Lucía entró en aquella casa, pensó que alguien la estaba esperando. Yo... no había nadie. Fran... soló un reloj parado, una taza con café, todavía caliente, y una ventana abierta al mar. Quien deja el café a medias y se marcha sin cerrar la puerta. Dío dos pasos, contuvo la respiración, y entonces lo oyó. Una risa suave, casi de niño, al final del pasillo. ¿Qué tontería? se dijo. Las casas vacías no se ríen. Pero encendió la luz, por si acaso. A veces la valentía consiste en eso, en tener miedo, hacer la gracia y seguir caminando.",
+        "asr_diffs_count": 4,
+        "asr_diffs": [
+          [
+            "insert",
+            "",
+            "yo"
+          ],
+          [
+            "replace",
+            "solo",
+            "fran soló"
+          ],
+          [
+            "replace",
+            "quién",
+            "quien"
+          ],
+          [
+            "replace",
+            "dio",
+            "dío"
+          ]
+        ],
+        "sz_lucia_internal": {
+          "delta_db": 9.75,
+          "s_median_db": -2.25,
+          "theta_median_db": -12.0,
+          "s_words": [
+            [
+              "casa",
+              -2.6
+            ],
+            [
+              "pensó",
+              -3.3
+            ],
+            [
+              "pasos",
+              -2.7
+            ],
+            [
+              "risa",
+              3.8
+            ],
+            [
+              "suave",
+              5.0
+            ],
+            [
+              "pasillo",
+              2.3
+            ],
+            [
+              "casas",
+              4.7
+            ],
+            [
+              "acaso",
+              -7.0
+            ],
+            [
+              "seguir",
+              -2.2
+            ]
+          ],
+          "theta_words": [
+            [
+              "vez",
+              -16.0
+            ],
+            [
+              "lucía",
+              -12.6
+            ],
+            [
+              "taza",
+              -5.0
+            ],
+            [
+              "cerrar",
+              -12.9
+            ],
+            [
+              "vacías",
+              -7.3
+            ],
+            [
+              "encendió",
+              -17.9
+            ],
+            [
+              "luz",
+              -20.1
+            ],
+            [
+              "veces",
+              -9.9
+            ],
+            [
+              "hacer",
+              -11.4
+            ],
+            [
+              "gracia",
+              -10.0
+            ]
+          ]
+        },
+        "sent_stats": [
+          {
+            "text": "La primera vez que Lucía entró en aquella casa, pensó q",
+            "gen_sec": 97.1,
+            "sr": 48000,
+            "dur": 5.25,
+            "f0_med": 136.7,
+            "f0_p05": 90.4,
+            "f0_min": 71.3,
+            "mel_st": 4.16,
+            "hnr_cc": 8.17
+          },
+          {
+            "text": "No había nadie.",
+            "gen_sec": 38.0,
+            "sr": 48000,
+            "dur": 1.75,
+            "f0_med": 143.5,
+            "f0_p05": 84.4,
+            "f0_min": 82.6,
+            "mel_st": 4.21,
+            "hnr_cc": 10.71
+          },
+          {
+            "text": "Solo un reloj parado, una taza con café todavía calient",
+            "gen_sec": 115.4,
+            "sr": 48000,
+            "dur": 6.56,
+            "f0_med": 111.1,
+            "f0_p05": 82.3,
+            "f0_min": 72.2,
+            "mel_st": 2.87,
+            "hnr_cc": 9.11
+          },
+          {
+            "text": "¿Quién deja el café a medias y se marcha sin cerrar la ",
+            "gen_sec": 60.1,
+            "sr": 48000,
+            "dur": 2.69,
+            "f0_med": 105.0,
+            "f0_p05": 89.3,
+            "f0_min": 85.9,
+            "mel_st": 1.78,
+            "hnr_cc": 7.13
+          },
+          {
+            "text": "Dio dos pasos, contuvo la respiración y entonces lo oyó",
+            "gen_sec": 162.1,
+            "sr": 48000,
+            "dur": 7.99,
+            "f0_med": 109.8,
+            "f0_p05": 88.4,
+            "f0_min": 76.9,
+            "mel_st": 3.97,
+            "hnr_cc": 9.51
+          },
+          {
+            "text": "¡Qué tontería!, se dijo. Las casas vacías no se ríen.",
+            "gen_sec": 92.0,
+            "sr": 48000,
+            "dur": 4.48,
+            "f0_med": 104.5,
+            "f0_p05": 70.6,
+            "f0_min": 57.8,
+            "mel_st": 3.43,
+            "hnr_cc": 9.47
+          },
+          {
+            "text": "Pero encendió la luz, por si acaso.",
+            "gen_sec": 51.0,
+            "sr": 48000,
+            "dur": 2.1,
+            "f0_med": 111.3,
+            "f0_p05": 92.5,
+            "f0_min": 83.8,
+            "mel_st": 3.64,
+            "hnr_cc": 11.3
+          },
+          {
+            "text": "A veces la valentía consiste en eso: en tener miedo, ha",
+            "gen_sec": 107.3,
+            "sr": 48000,
+            "dur": 5.2,
+            "f0_med": 114.5,
+            "f0_p05": 84.8,
+            "f0_min": 68.8,
+            "mel_st": 4.36,
+            "hnr_cc": 9.19
+          }
+        ]
+      },
+      "sz_minimal_pairs": null
     }
   }
 }
