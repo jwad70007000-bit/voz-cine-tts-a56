@@ -2,32 +2,23 @@ package com.vozcine.tts.engine
 
 import java.util.Locale
 
-enum class Situation(val displayName: String, val delta: VoiceBlendDelta, val speedMultiplier: Float) {
-    CINE_NARRACION(
-        displayName = "Cine · Narración",
-        delta = VoiceBlendDelta(isabella = 0.08f, nicole = 0.06f, alex = 0.02f),
-        speedMultiplier = 0.93f
-    ),
-    AUTORIDAD_ALERTA(
-        displayName = "Autoridad · Alerta",
-        delta = VoiceBlendDelta(kore = 0.08f, emma = 0.05f, alex = 0.03f),
-        speedMultiplier = 1.03f
-    ),
-    PREGUNTA_DINAMICA(
-        displayName = "Pregunta · Dinámica",
-        delta = VoiceBlendDelta(emma = 0.04f, isabella = 0.02f),
-        speedMultiplier = 1.01f
-    ),
-    SERENA_CALMA(
-        displayName = "Serena · Calma",
-        delta = VoiceBlendDelta(nicole = 0.08f, isabella = 0.06f),
-        speedMultiplier = 0.89f
-    ),
-    PROFESIONAL_CLARA(
-        displayName = "Profesional · Clara",
-        delta = VoiceBlendDelta(emma = 0.04f, isabella = 0.02f),
-        speedMultiplier = 1.00f
-    )
+/**
+ * Cómo cambia la voz en cada situación, siempre dentro de la misma locutora.
+ * Los valores son desvíos pequeños: dos frases seguidas no deben sonar a personas distintas.
+ */
+enum class Situation(
+    val displayName: String,
+    val pitchShift: Float,
+    val speedShift: Float,
+    val livelinessShift: Float,
+    val gainDb: Float,
+    val pauseAfterMs: Int
+) {
+    CINE_NARRACION("Cine · Narración", -0.015f, -0.07f, 0.06f, 0f, 380),
+    AUTORIDAD_ALERTA("Autoridad · Alerta", -0.030f, 0.01f, -0.06f, 1.5f, 300),
+    PREGUNTA_DINAMICA("Pregunta · Dinámica", 0.030f, 0.02f, 0.12f, 0f, 420),
+    SERENA_CALMA("Serena · Calma", -0.025f, -0.13f, -0.08f, -2f, 520),
+    PROFESIONAL_CLARA("Profesional · Clara", 0f, 0f, 0f, 0f, 280)
 }
 
 /**
@@ -38,7 +29,7 @@ object SituationalProsodyAnalyzer {
     private val URGENT_KEYWORDS = listOf(
         "atención", "alerta", "urgente", "cuidado", "emergencia",
         "peligro", "aviso", "importante", "error", "precaución",
-        "inmediat", "advertencia", "batería baja", "alto"
+        "inmediat", "advertencia", "batería baja"
     )
 
     private val CALM_KEYWORDS = listOf(

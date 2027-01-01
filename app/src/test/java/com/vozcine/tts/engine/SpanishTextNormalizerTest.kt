@@ -24,7 +24,7 @@ class SpanishTextNormalizerTest {
         )
         assertTrue(out.contains("Señor García"))
         assertTrue(out.contains("catorce y treinta"))
-        assertTrue(out.contains("doce con cincuenta euros"))
+        assertTrue(out.contains("doce euros con cincuenta"))
         assertTrue(out.contains("veinticinco por ciento"))
         assertTrue(out.contains("arroba"))
         assertTrue(out.contains("etcétera"))
@@ -50,5 +50,20 @@ class SpanishTextNormalizerTest {
         chunks.forEach { assertTrue("Chunk too long: ${it.length}", it.length <= 120) }
         assertEquals("Primera frase corta.", chunks[0])
         assertEquals("¡Segunda frase urgente!", chunks[1])
+    }
+
+    private fun says(input: String, expected: String) =
+        assertEquals(expected, SpanishTextNormalizer.normalizeForSpanish(input))
+
+    @Test
+    fun readsNumbersTheSpanishWay() {
+        says("Cuesta 1.500 €.", "Cuesta mil quinientos euros.")
+        says("Hace 3,05 grados.", "Hace tres coma cero cinco grados.")
+        says("Quedan 21 euros y 21 casas.", "Quedan veintiún euros y veintiuna casas.")
+        says("A las 21:00 cenamos.", "A las veintiuna en punto cenamos.")
+        says("El 01/01/2027.", "El uno de enero de dos mil veintisiete.")
+        says("El siglo XXI.", "El siglo veintiuno.")
+        says("Abre el PDF.", "Abre el pe de efe.")
+        says("Tengo 1 gato.", "Tengo un gato.")
     }
 }

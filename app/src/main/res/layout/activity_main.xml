@@ -36,7 +36,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Valeria Cine · v2.0"
+                    android:text="Valeria Cine · v3.0"
                     android:textColor="@color/cinema_text"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -58,7 +58,7 @@
             android:background="@color/cinema_surface"
             android:paddingHorizontal="14dp"
             android:paddingVertical="10dp"
-            android:text="● Inicializando Kokoro-82M Castellano…"
+            android:text="● Preparando la voz…"
             android:textColor="@color/cinema_gold"
             android:textSize="13sp" />
 
@@ -363,16 +363,16 @@
                 <com.google.android.material.slider.Slider android:id="@+id/sliderMaturity" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.50" android:valueFrom="0.0" android:valueTo="1.0" />
 
                 <TextView android:id="@+id/lblAuthority" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Autoridad / Firmeza: 55%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderAuthority" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.55" android:valueFrom="0.0" android:valueTo="1.0" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderAuthority" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.50" android:valueFrom="0.0" android:valueTo="1.0" />
 
                 <TextView android:id="@+id/lblSmooth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Suavidad / Cine: 55%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderSmooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.55" android:valueFrom="0.0" android:valueTo="1.0" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderSmooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.50" android:valueFrom="0.0" android:valueTo="1.0" />
 
                 <TextView android:id="@+id/lblExpr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Expresividad situacional: 85%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderExpr" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.85" android:valueFrom="0.0" android:valueTo="1.5" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderExpr" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.80" android:valueFrom="0.0" android:valueTo="1.5" />
 
                 <TextView android:id="@+id/lblSpeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Velocidad: 0,98×" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderSpeed" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.98" android:valueFrom="0.70" android:valueTo="1.40" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderSpeed" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="1.00" android:valueFrom="0.70" android:valueTo="1.40" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -381,7 +381,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:paddingBottom="12dp"
-            android:text="Kokoro-82M · Castellano (es-ES · distinción c/z) · 100% offline · 24 kHz"
+            android:text="Castellano de España · 100 % sin conexión"
             android:textColor="@color/cinema_text_muted"
             android:textSize="11sp" />
 

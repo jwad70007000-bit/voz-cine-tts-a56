@@ -7,7 +7,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeechService
 import android.speech.tts.Voice
 import android.util.Log
-import com.vozcine.tts.engine.KokoroCastilianEngine
+import com.vozcine.tts.engine.CastellanoEngine
 import com.vozcine.tts.engine.SituationalProsodyAnalyzer
 import com.vozcine.tts.engine.SpanishTextNormalizer
 import com.vozcine.tts.engine.VoiceMode
@@ -18,18 +18,18 @@ import kotlin.math.min
 
 /**
  * Official Android Text-to-Speech system service exposing Valeria Cine (Castilian Spanish es-ES).
- * Powered by Kokoro-82M ONNX + explicit Peninsular Spanish IPA (`/θ/` distinción).
+ * Locutora española real (Sharvard es_ES) con distinción c/z comprobada en el audio.
  */
 class VozCineTtsService : TextToSpeechService() {
 
-    private lateinit var engine: KokoroCastilianEngine
+    private lateinit var engine: CastellanoEngine
     private val stopped = AtomicBoolean(false)
 
     private val esLocale = Locale("es", "ES")
 
     override fun onCreate() {
         super.onCreate()
-        engine = KokoroCastilianEngine.getInstance(applicationContext)
+        engine = CastellanoEngine.getInstance(applicationContext)
         Thread {
             try {
                 runBlocking { engine.ensureInitialized() }
@@ -113,7 +113,7 @@ class VozCineTtsService : TextToSpeechService() {
 
         val text = request?.charSequenceText?.toString().orEmpty().trim()
         if (text.isEmpty()) {
-            callback.start(KokoroCastilianEngine.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
+            callback.start(CastellanoEngine.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
             callback.done()
             return
         }
@@ -126,9 +126,10 @@ class VozCineTtsService : TextToSpeechService() {
         }
 
         val androidRate = ((request?.speechRate ?: 100).coerceIn(50, 250)) / 100f
+        val androidPitch = ((request?.pitch ?: 100).coerceIn(50, 200)) / 100f
         val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
         if (chunks.isEmpty()) {
-            callback.start(KokoroCastilianEngine.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
+            callback.start(CastellanoEngine.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
             callback.done()
             return
         }
@@ -142,7 +143,6 @@ class VozCineTtsService : TextToSpeechService() {
                 started = true
 
                 val maxChunkBytes = callback.maxBufferSize.coerceAtLeast(4096)
-                val silenceGap = ByteArray((sr * 0.20f).toInt() * 2)
 
                 for ((index, chunk) in chunks.withIndex()) {
                     if (stopped.get()) break
@@ -152,12 +152,13 @@ class VozCineTtsService : TextToSpeechService() {
                         profile = profile.copy(mode = effectiveMode),
                         situation = situation,
                         externalRateMultiplier = androidRate,
+                        externalPitchMultiplier = androidPitch,
                         isCancelled = { stopped.get() }
                     ) ?: break
 
                     streamBytes(out.pcm16, maxChunkBytes, callback)
                     if (index < chunks.lastIndex && !stopped.get()) {
-                        streamBytes(silenceGap, maxChunkBytes, callback)
+                        streamBytes(ByteArray((sr * situation.pauseAfterMs / androidRate / 1000f).toInt() * 2), maxChunkBytes, callback)
                     }
                 }
             }

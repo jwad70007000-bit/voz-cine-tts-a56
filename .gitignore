@@ -8,8 +8,8 @@ local.properties
 *.aab
 
 # Large downloaded ONNX models & voice tables (re-fetch via scripts/fetch_assets.py)
-app/src/main/assets/kokoro/*.onnx
-app/src/main/assets/kokoro/voices/*.bin
+app/src/main/assets/castellano/voz.onnx
+app/src/main/assets/castellano/voz.json
 app/src/main/assets/models/
 app/src/main/assets/voices/
 

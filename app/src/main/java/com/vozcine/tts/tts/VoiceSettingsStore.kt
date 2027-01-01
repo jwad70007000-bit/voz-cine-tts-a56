@@ -5,10 +5,10 @@ import com.vozcine.tts.engine.VoiceMode
 import com.vozcine.tts.engine.VoiceProfile
 
 /**
- * Persistent preferences for Valeria Cine (Kokoro-82M Castilian es-ES) voice profile.
+ * Persistent preferences for Valeria Cine (castellano de España) voice profile.
  */
 object VoiceSettingsStore {
-    private const val PREFS_NAME = "voz_cine_v2_prefs"
+    private const val PREFS_NAME = "voz_cine_v3_prefs"
     private const val KEY_MODE = "mode"
     private const val KEY_MATURITY = "maturity"
     private const val KEY_AUTHORITY = "authority"
@@ -23,10 +23,10 @@ object VoiceSettingsStore {
         return VoiceProfile(
             mode = mode,
             maturity = sp.getFloat(KEY_MATURITY, 0.50f).coerceIn(0f, 1f),
-            authority = sp.getFloat(KEY_AUTHORITY, 0.55f).coerceIn(0f, 1f),
-            cinemaSmooth = sp.getFloat(KEY_SMOOTH, 0.55f).coerceIn(0f, 1f),
-            expressiveness = sp.getFloat(KEY_EXPR, 0.85f).coerceIn(0f, 1.5f),
-            speedFactor = sp.getFloat(KEY_SPEED, 0.98f).coerceIn(0.70f, 1.40f)
+            authority = sp.getFloat(KEY_AUTHORITY, 0.50f).coerceIn(0f, 1f),
+            cinemaSmooth = sp.getFloat(KEY_SMOOTH, 0.50f).coerceIn(0f, 1f),
+            expressiveness = sp.getFloat(KEY_EXPR, 0.80f).coerceIn(0f, 1.5f),
+            speedFactor = sp.getFloat(KEY_SPEED, 1.00f).coerceIn(0.70f, 1.40f)
         )
     }
 

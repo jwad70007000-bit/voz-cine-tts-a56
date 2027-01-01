@@ -18,7 +18,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
-import com.vozcine.tts.engine.KokoroCastilianEngine
+import com.vozcine.tts.engine.CastellanoEngine
 import com.vozcine.tts.engine.SituationalProsodyAnalyzer
 import com.vozcine.tts.engine.SpanishTextNormalizer
 import com.vozcine.tts.engine.VoiceMode
@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : AppCompatActivity() {
 
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private lateinit var engine: KokoroCastilianEngine
+    private lateinit var engine: CastellanoEngine
     private lateinit var profile: VoiceProfile
 
     private var activeJob: Job? = null
@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        engine = KokoroCastilianEngine.getInstance(applicationContext)
+        engine = CastellanoEngine.getInstance(applicationContext)
         profile = VoiceSettingsStore.load(applicationContext)
 
         bindViews()
@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateSliderLabels() {
-        lblMaturity.text = "Madurez / 40 años: ${(sliderMaturity.value * 100).toInt()}%"
+        lblMaturity.text = "Madurez (voz más grave): ${(sliderMaturity.value * 100).toInt()}%"
         lblAuthority.text = "Autoridad / Firmeza: ${(sliderAuthority.value * 100).toInt()}%"
         lblSmooth.text = "Suavidad / Cine: ${(sliderSmooth.value * 100).toInt()}%"
         lblExpr.text = "Expresividad situacional: ${(sliderExpr.value * 100).toInt()}%"
@@ -203,7 +203,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 tvStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.cinema_green))
-                tvStatus.text = "● Lista · Castellano (es-ES · c/z θ) · 24 kHz"
+                tvStatus.text = "● Lista · Castellano de España · sin conexión"
             } catch (e: Exception) {
                 tvStatus.text = "● Error cargando modelo: ${e.localizedMessage}"
             }
@@ -260,7 +260,6 @@ class MainActivity : AppCompatActivity() {
                     engine.ensureInitialized()
                     val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
                     val pcmOut = ByteArrayOutputStream()
-                    val silenceGap = ByteArray((engine.sampleRate * 0.20f).toInt() * 2)
                     val labels = LinkedHashSet<String>()
                     var elapsed = 0L
                     var duration = 0f
@@ -279,8 +278,8 @@ class MainActivity : AppCompatActivity() {
                         elapsed += res.elapsedMs
                         duration += res.durationSec
                         if (idx < chunks.lastIndex) {
-                            pcmOut.write(silenceGap)
-                            duration += 0.20f
+                            pcmOut.write(silence(sit.pauseAfterMs))
+                            duration += sit.pauseAfterMs / 1000f
                         }
                     }
                     SynthBundle(pcmOut.toByteArray(), engine.sampleRate, labels.joinToString(" + "), elapsed, duration)
@@ -364,12 +363,11 @@ class MainActivity : AppCompatActivity() {
                     engine.ensureInitialized()
                     val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
                     val pcmOut = ByteArrayOutputStream()
-                    val silenceGap = ByteArray((engine.sampleRate * 0.20f).toInt() * 2)
                     for ((idx, chunk) in chunks.withIndex()) {
                         val sit = SituationalProsodyAnalyzer.analyze(chunk, profile.mode)
                         val res = engine.synthesizeChunk(chunk, profile, sit) ?: continue
                         pcmOut.write(res.pcm16)
-                        if (idx < chunks.lastIndex) pcmOut.write(silenceGap)
+                        if (idx < chunks.lastIndex) pcmOut.write(silence(sit.pauseAfterMs))
                     }
                     val wavBytes = buildWavFile(pcmOut.toByteArray(), engine.sampleRate)
                     writeWavToDownloads(fileName, wavBytes)
@@ -383,6 +381,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun silence(ms: Int): ByteArray = ByteArray(engine.sampleRate * ms / 1000 * 2)
 
     private fun buildWavFile(pcm: ByteArray, sampleRate: Int): ByteArray {
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
