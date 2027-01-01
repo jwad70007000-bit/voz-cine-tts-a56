@@ -123,10 +123,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateSliderLabels() {
-        lblMaturity.text = "Madurez (voz más grave): ${(sliderMaturity.value * 100).toInt()}%"
+        lblMaturity.text = "Madurez (máx. −5 %): ${(sliderMaturity.value * 100).toInt()}%"
         lblAuthority.text = "Autoridad / Firmeza: ${(sliderAuthority.value * 100).toInt()}%"
-        lblSmooth.text = "Suavidad / Cine: ${(sliderSmooth.value * 100).toInt()}%"
-        lblExpr.text = "Expresividad situacional: ${(sliderExpr.value * 100).toInt()}%"
+        lblSmooth.text = "Suavidad (tope −1 dB): ${(sliderSmooth.value * 100).toInt()}%"
+        lblExpr.text = "Entonación en la frase: ${(sliderExpr.value * 100).toInt()}%"
         lblSpeed.text = String.format(Locale("es", "ES"), "Velocidad: %.2f×", sliderSpeed.value)
     }
 

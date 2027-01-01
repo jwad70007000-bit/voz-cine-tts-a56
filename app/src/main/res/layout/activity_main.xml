@@ -375,20 +375,20 @@
                         android:textAllCaps="false" />
                 </LinearLayout>
 
-                <TextView android:id="@+id/lblMaturity" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Madurez / 40 años: 50%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderMaturity" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.50" android:valueFrom="0.0" android:valueTo="1.0" />
+                <TextView android:id="@+id/lblMaturity" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Madurez (máx. −5 %): 90%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderMaturity" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.90" android:valueFrom="0.0" android:valueTo="1.0" />
 
                 <TextView android:id="@+id/lblAuthority" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Autoridad / Firmeza: 55%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
                 <com.google.android.material.slider.Slider android:id="@+id/sliderAuthority" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.55" android:valueFrom="0.0" android:valueTo="1.0" />
 
-                <TextView android:id="@+id/lblSmooth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Suavidad / Cine: 55%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderSmooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.55" android:valueFrom="0.0" android:valueTo="1.0" />
+                <TextView android:id="@+id/lblSmooth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Suavidad (tope −1 dB): 90%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderSmooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.90" android:valueFrom="0.0" android:valueTo="1.0" />
 
-                <TextView android:id="@+id/lblExpr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Expresividad situacional: 85%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <TextView android:id="@+id/lblExpr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Entonación en la frase: 85%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
                 <com.google.android.material.slider.Slider android:id="@+id/sliderExpr" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.85" android:valueFrom="0.0" android:valueTo="1.5" />
 
-                <TextView android:id="@+id/lblSpeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Velocidad: 0,98×" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderSpeed" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.98" android:valueFrom="0.70" android:valueTo="1.40" />
+                <TextView android:id="@+id/lblSpeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Velocidad: 0,95×" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderSpeed" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.95" android:valueFrom="0.70" android:valueTo="1.40" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

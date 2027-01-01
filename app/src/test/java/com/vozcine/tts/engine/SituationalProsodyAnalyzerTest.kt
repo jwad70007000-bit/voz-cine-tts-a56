@@ -1,6 +1,7 @@
 package com.vozcine.tts.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SituationalProsodyAnalyzerTest {
@@ -73,5 +74,13 @@ class SituationalProsodyAnalyzerTest {
             Situation.AUTORIDAD_ALERTA,
             SituationalProsodyAnalyzer.analyze("¡Qué sorpresa!", VoiceMode.DELEITE)
         )
+    }
+
+    @Test
+    fun findsSalientFocusPositionsInsidePhrase() {
+        val positions = SituationalProsodyAnalyzer.findFocusPositions("La tarde caía despacio sobre la plaza mayor.")
+        assertTrue("Expected 1-2 focus positions: $positions", positions.size in 1..2)
+        assertTrue("All focus positions must lie in 0.15..0.80: $positions", positions.all { it in 0.15f..0.80f })
+        assertTrue("Positions must be spaced apart", positions.size < 2 || positions[1] - positions[0] >= 0.30f)
     }
 }

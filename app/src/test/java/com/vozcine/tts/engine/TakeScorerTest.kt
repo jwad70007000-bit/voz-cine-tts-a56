@@ -22,6 +22,27 @@ class TakeScorerTest {
     }
 
     @Test
+    fun tooShortTakeIsStronglyPenalized() {
+        val sr = 22050
+        val full = FloatArray(sr * 3) { (0.35 * sin(2.0 * PI * 180.0 * it / sr)).toFloat() }
+        val cutShort = FloatArray(sr) { (0.35 * sin(2.0 * PI * 180.0 * it / sr)).toFloat() }
+        val sFull = TakeScorer.score(full, sr, phonemeCount = 60, targetPitch = 0.96f, lengthScale = 1.05f)
+        val sShort = TakeScorer.score(cutShort, sr, phonemeCount = 60, targetPitch = 0.96f, lengthScale = 1.05f)
+        assertTrue("Expected full ($sFull) much higher than cutShort ($sShort)", sFull - sShort > 25f)
+    }
+
+    @Test
+    fun lowMaleLikeEndingIsPenalized() {
+        val sr = 22050
+        val n = sr
+        val female = FloatArray(n) { (0.35 * sin(2.0 * PI * 175.0 * it / sr)).toFloat() }
+        val low = FloatArray(n) { (0.35 * sin(2.0 * PI * 115.0 * it / sr)).toFloat() }
+        val sFem = TakeScorer.score(female, sr, phonemeCount = 20, targetPitch = 1.0f, lengthScale = 1.0f)
+        val sLow = TakeScorer.score(low, sr, phonemeCount = 20, targetPitch = 1.0f, lengthScale = 1.0f)
+        assertTrue("Expected female ($sFem) > low ($sLow)", sFem > sLow + 20f)
+    }
+
+    @Test
     fun silenceReturnsLowFiniteScore() {
         val s = TakeScorer.score(FloatArray(10000), 22050)
         assertTrue("Expected finite score", s.isFinite())

@@ -21,63 +21,63 @@ enum class Situation(
 ) {
     DELEITE_LECTURA(
         displayName = "Deleite · Lectura larga",
-        pitchShift = -0.025f,
+        pitchShift = 0.0f,
         speedShift = -0.065f,
-        livelinessShift = 0.04f,
+        livelinessShift = 0.0f,
         gainDb = 0.0f,
         pauseAfterMs = 485,
-        warmthDeltaDb = 1.0f,
+        warmthDeltaDb = 0.0f,
         presenceDeltaDb = 0.0f,
-        endPitchShift = -0.022f,
+        endPitchShift = 0.0f,
         ambienceMix = 0.0f
     ),
     CINE_NARRACION(
         displayName = "Cine · Narración",
-        pitchShift = -0.015f,
-        speedShift = -0.07f,
-        livelinessShift = 0.08f,
+        pitchShift = -0.005f,
+        speedShift = -0.06f,
+        livelinessShift = 0.03f,
         gainDb = 0.0f,
         pauseAfterMs = 400,
-        warmthDeltaDb = 1.4f,
-        presenceDeltaDb = 0.3f,
-        endPitchShift = -0.020f,
-        ambienceMix = 1.0f
+        warmthDeltaDb = 0.4f,
+        presenceDeltaDb = 0.2f,
+        endPitchShift = 0.0f,
+        ambienceMix = 0.0f
     ),
     AUTORIDAD_ALERTA(
         displayName = "Autoridad · Alerta",
-        pitchShift = -0.028f,
-        speedShift = 0.01f,
-        livelinessShift = -0.06f,
-        gainDb = 1.5f,
+        pitchShift = -0.008f,
+        speedShift = 0.0f,
+        livelinessShift = -0.03f,
+        gainDb = 0.4f,
         pauseAfterMs = 310,
-        warmthDeltaDb = 0.4f,
-        presenceDeltaDb = 1.8f,
-        endPitchShift = -0.025f,
-        ambienceMix = 0.35f
+        warmthDeltaDb = 0.0f,
+        presenceDeltaDb = 0.8f,
+        endPitchShift = 0.0f,
+        ambienceMix = 0.0f
     ),
     PREGUNTA_DINAMICA(
         displayName = "Pregunta · Dinámica",
-        pitchShift = 0.025f,
-        speedShift = 0.02f,
-        livelinessShift = 0.12f,
+        pitchShift = 0.010f,
+        speedShift = 0.01f,
+        livelinessShift = 0.04f,
         gainDb = 0.0f,
         pauseAfterMs = 430,
         warmthDeltaDb = 0.0f,
-        presenceDeltaDb = 0.6f,
-        endPitchShift = 0.052f,
-        ambienceMix = 0.50f
+        presenceDeltaDb = 0.3f,
+        endPitchShift = 0.042f,
+        ambienceMix = 0.0f
     ),
     SERENA_CALMA(
         displayName = "Serena · Calma",
-        pitchShift = -0.022f,
-        speedShift = -0.12f,
-        livelinessShift = -0.08f,
-        gainDb = -2.0f,
+        pitchShift = -0.006f,
+        speedShift = -0.08f,
+        livelinessShift = -0.03f,
+        gainDb = -0.4f,
         pauseAfterMs = 540,
-        warmthDeltaDb = 1.8f,
-        presenceDeltaDb = -1.4f,
-        endPitchShift = -0.030f,
-        ambienceMix = 0.90f
+        warmthDeltaDb = 0.5f,
+        presenceDeltaDb = -0.5f,
+        endPitchShift = 0.0f,
+        ambienceMix = 0.0f
     ),
     PROFESIONAL_CLARA(
         displayName = "Profesional · Clara",
@@ -87,14 +87,15 @@ enum class Situation(
         gainDb = 0.0f,
         pauseAfterMs = 290,
         warmthDeltaDb = 0.0f,
-        presenceDeltaDb = 0.4f,
-        endPitchShift = -0.010f,
-        ambienceMix = 0.25f
+        presenceDeltaDb = 0.2f,
+        endPitchShift = 0.0f,
+        ambienceMix = 0.0f
     )
 }
 
 /**
- * Classifies Castilian Spanish utterances into situational expressive prosody profiles.
+ * Classifies Castilian Spanish utterances into situational expressive prosody profiles
+ * and locates salient focus words inside each phrase for natural melodic life.
  */
 object SituationalProsodyAnalyzer {
 
@@ -113,6 +114,48 @@ object SituationalProsodyAnalyzer {
         "madrugada", "destino", "historia", "recuerda", "escucha",
         "imagina", "jamás", "nunca olvides", "noche"
     )
+
+    private val STOPWORDS = setOf(
+        "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en",
+        "con", "sin", "por", "para", "que", "y", "e", "o", "u", "a", "al", "su",
+        "sus", "mi", "mis", "tu", "tus", "se", "lo", "le", "les", "me", "te", "nos",
+        "es", "son", "era", "eran", "fue", "más", "muy", "pero", "sino", "como",
+        "sobre", "entre", "bajo", "hasta", "desde", "durante", "hacia", "ante",
+        "toda", "todo", "todos", "todas", "aquella", "aquel", "este", "esta"
+    )
+
+    private val WORD_REGEX = Regex("[\\p{L}]+")
+
+    /**
+     * Locates 1–2 salient content words inside [text] (relative positions in `[0.15, 0.80]`)
+     * so intonation comes alive within the phrase without changing speaker identity.
+     */
+    fun findFocusPositions(text: String): List<Float> {
+        val n = text.length.coerceAtLeast(1)
+        val candidates = ArrayList<Pair<Float, Float>>() // (salience, position)
+        for (m in WORD_REGEX.findAll(text)) {
+            val word = m.value.lowercase(Locale("es", "ES"))
+            if (word in STOPWORDS || word.length < 4) continue
+            val pos = ((m.range.first + m.range.last + 1) * 0.5f) / n
+            if (pos in 0.15f..0.80f) {
+                val salience = word.length - 1.2f * kotlin.math.abs(pos - 0.52f)
+                candidates.add(salience to pos)
+            }
+        }
+        if (candidates.isEmpty()) {
+            return if (text.length >= 18) listOf(0.48f) else emptyList()
+        }
+        candidates.sortByDescending { it.first }
+        val chosen = ArrayList<Float>(2)
+        for ((_, pos) in candidates) {
+            if (chosen.all { kotlin.math.abs(pos - it) >= 0.30f }) {
+                chosen.add(pos)
+                if (chosen.size >= 2) break
+            }
+        }
+        chosen.sort()
+        return chosen
+    }
 
     fun analyze(sentence: String, mode: VoiceMode): Situation {
         return when (mode) {

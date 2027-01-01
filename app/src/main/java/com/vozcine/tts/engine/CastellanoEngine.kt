@@ -101,8 +101,11 @@ class CastellanoEngine(private val context: Context) {
     ): SynthesisOutput? {
         ensureInitialized()
         if (isCancelled()) return null
-        val input = PiperInput.encode(CastilianPhonemizer.phonemize(text), ids)
+        val phonemes = CastilianPhonemizer.phonemize(text)
+        val input = PiperInput.encode(phonemes, ids)
             ?: return SynthesisOutput(ByteArray(0), 0, 0f, 0L)
+        val phonemeCount = phonemes.count { !it.isWhitespace() && it !in ",.;:!?…" }
+        val focusPositions = SituationalProsodyAnalyzer.findFocusPositions(text)
 
         return lock.withLock {
             if (isCancelled()) return@withLock null
@@ -114,7 +117,8 @@ class CastellanoEngine(private val context: Context) {
                 situation = situation,
                 externalRate = externalRateMultiplier,
                 sentenceIndexInParagraph = sentenceIndexInParagraph,
-                sentencesInParagraph = sentencesInParagraph
+                sentencesInParagraph = sentencesInParagraph,
+                focusPositions = focusPositions
             )
             val p = (base.pitch * externalPitchMultiplier).coerceIn(0.6f, 1.6f)
             val plan = base.copy(pitch = p, lengthScale = base.lengthScale * p / base.pitch)
@@ -146,7 +150,13 @@ class CastellanoEngine(private val context: Context) {
                     if (numTakes == 1) {
                         bestRaw = raw
                     } else {
-                        val sc = TakeScorer.score(raw, SAMPLE_RATE)
+                        val sc = TakeScorer.score(
+                            raw = raw,
+                            sampleRate = SAMPLE_RATE,
+                            phonemeCount = phonemeCount,
+                            targetPitch = plan.pitch,
+                            lengthScale = plan.lengthScale
+                        )
                         if (sc > bestScore || bestRaw == null) {
                             bestScore = sc
                             bestRaw = raw

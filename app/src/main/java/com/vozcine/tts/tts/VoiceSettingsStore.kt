@@ -8,7 +8,7 @@ import com.vozcine.tts.engine.VoiceProfile
  * Persistent preferences for Valeria Cine (castellano de España) voice profile.
  */
 object VoiceSettingsStore {
-    private const val PREFS_NAME = "voz_cine_v31_prefs"
+    private const val PREFS_NAME = "voz_cine_v31b_prefs"
     private const val KEY_MODE = "mode"
     private const val KEY_MATURITY = "maturity"
     private const val KEY_AUTHORITY = "authority"

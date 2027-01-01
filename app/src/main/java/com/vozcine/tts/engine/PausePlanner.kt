@@ -8,6 +8,8 @@ import kotlin.math.abs
  */
 object PausePlanner {
 
+    private const val CHUNK_PAD_COMP_MS = 120
+
     fun pauseMs(
         chunk: SpanishTextNormalizer.ReadingChunk,
         chunkIndex: Int,
@@ -21,11 +23,11 @@ object PausePlanner {
 
         val baseMs = if (mode == VoiceMode.DELEITE) {
             when (chunk.breakAfter) {
-                SpanishTextNormalizer.BreakType.CLAUSE -> 185f + 60f * lengthBonus
+                SpanishTextNormalizer.BreakType.CLAUSE -> 190f + 60f * lengthBonus
                 SpanishTextNormalizer.BreakType.PERIOD -> 485f + 110f * lengthBonus
                 SpanishTextNormalizer.BreakType.QUESTION,
-                SpanishTextNormalizer.BreakType.EXCLAMATION -> 540f + 80f * lengthBonus
-                SpanishTextNormalizer.BreakType.ELLIPSIS -> 630f
+                SpanishTextNormalizer.BreakType.EXCLAMATION -> 530f + 80f * lengthBonus
+                SpanishTextNormalizer.BreakType.ELLIPSIS -> 620f
                 SpanishTextNormalizer.BreakType.PARAGRAPH -> 890f + 70f * lengthBonus
             }
         } else {
@@ -36,9 +38,10 @@ object PausePlanner {
             }
         }
 
-        // Pequeña variación humana determinista (±14 %) para evitar cadencia robótica
+        // Pequeña variación humana determinista (±14 %) descontando los 120 ms de margen del clip
         val h = abs("$chunkIndex:${chunk.text}".hashCode())
         val jitter = 0.86f + (h % 29) * 0.01f
-        return (baseMs * jitter / rate).toInt().coerceIn(120, 1400)
+        val targetTotal = (baseMs * jitter / rate).toInt().coerceIn(160, 1400)
+        return (targetTotal - CHUNK_PAD_COMP_MS).coerceAtLeast(40)
     }
 }

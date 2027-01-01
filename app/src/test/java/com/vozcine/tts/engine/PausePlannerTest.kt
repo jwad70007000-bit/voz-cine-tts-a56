@@ -37,7 +37,7 @@ class PausePlannerTest {
         val para = PausePlanner.pauseMs(chunk(text, SpanishTextNormalizer.BreakType.PARAGRAPH), 1, Situation.DELEITE_LECTURA, VoiceMode.DELEITE)
 
         assertTrue("Expected clause < period < para, got $clause, $period, $para", clause < period && period < para)
-        assertTrue("Paragraph pause should be in natural 700-1150 ms range: $para", para in 700..1150)
+        assertTrue("Total paragraph silence (gap + 120 ms margin) should be 700-1150 ms: ${para + 120}", (para + 120) in 700..1150)
     }
 
     @Test
