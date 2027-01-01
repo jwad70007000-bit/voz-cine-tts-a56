@@ -8,7 +8,7 @@ import com.vozcine.tts.engine.VoiceProfile
  * Persistent preferences for Valeria Cine (castellano de España) voice profile.
  */
 object VoiceSettingsStore {
-    private const val PREFS_NAME = "voz_cine_v3_prefs"
+    private const val PREFS_NAME = "voz_cine_v31_prefs"
     private const val KEY_MODE = "mode"
     private const val KEY_MATURITY = "maturity"
     private const val KEY_AUTHORITY = "authority"
@@ -17,16 +17,17 @@ object VoiceSettingsStore {
     private const val KEY_SPEED = "speed_factor"
 
     fun load(context: Context): VoiceProfile {
+        val defaults = VoiceProfile()
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val modeId = sp.getString(KEY_MODE, VoiceMode.AUTO.id)
-        val mode = VoiceMode.entries.firstOrNull { it.id == modeId } ?: VoiceMode.AUTO
+        val modeId = sp.getString(KEY_MODE, defaults.mode.id)
+        val mode = VoiceMode.entries.firstOrNull { it.id == modeId } ?: defaults.mode
         return VoiceProfile(
             mode = mode,
-            maturity = sp.getFloat(KEY_MATURITY, 0.50f).coerceIn(0f, 1f),
-            authority = sp.getFloat(KEY_AUTHORITY, 0.50f).coerceIn(0f, 1f),
-            cinemaSmooth = sp.getFloat(KEY_SMOOTH, 0.50f).coerceIn(0f, 1f),
-            expressiveness = sp.getFloat(KEY_EXPR, 0.80f).coerceIn(0f, 1.5f),
-            speedFactor = sp.getFloat(KEY_SPEED, 1.00f).coerceIn(0.70f, 1.40f)
+            maturity = sp.getFloat(KEY_MATURITY, defaults.maturity).coerceIn(0f, 1f),
+            authority = sp.getFloat(KEY_AUTHORITY, defaults.authority).coerceIn(0f, 1f),
+            cinemaSmooth = sp.getFloat(KEY_SMOOTH, defaults.cinemaSmooth).coerceIn(0f, 1f),
+            expressiveness = sp.getFloat(KEY_EXPR, defaults.expressiveness).coerceIn(0f, 1.5f),
+            speedFactor = sp.getFloat(KEY_SPEED, defaults.speedFactor).coerceIn(0.70f, 1.40f)
         )
     }
 

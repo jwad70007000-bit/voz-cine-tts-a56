@@ -36,7 +36,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Valeria Cine · v3.0"
+                    android:text="Valeria Cine · v3.1 Deleite"
                     android:textColor="@color/cinema_text"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -134,7 +134,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="En «Automático» adapta timbre y ritmo a cada frase (narración, alerta, pregunta o calma)."
+                    android:text="«Deleite» está afinado para escuchar libros durante horas con auriculares sin fatiga."
                     android:textColor="@color/cinema_text_muted"
                     android:textSize="12sp" />
 
@@ -147,11 +147,18 @@
                     app:singleSelection="true">
 
                     <com.google.android.material.chip.Chip
-                        android:id="@+id/chipAuto"
+                        android:id="@+id/chipDeleite"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
+                        android:text="Deleite (lecturas largas)" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipAuto"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:text="Automático (según situación)" />
 
                     <com.google.android.material.chip.Chip
@@ -226,6 +233,15 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnPresetLibro"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:text="Prueba Libro"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnPresetCine"

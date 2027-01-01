@@ -8,6 +8,7 @@ import android.speech.tts.TextToSpeechService
 import android.speech.tts.Voice
 import android.util.Log
 import com.vozcine.tts.engine.CastellanoEngine
+import com.vozcine.tts.engine.PausePlanner
 import com.vozcine.tts.engine.SituationalProsodyAnalyzer
 import com.vozcine.tts.engine.SpanishTextNormalizer
 import com.vozcine.tts.engine.VoiceMode
@@ -72,6 +73,7 @@ class VozCineTtsService : TextToSpeechService() {
     override fun onGetVoices(): List<Voice> {
         val features = setOf("embeddedTts")
         return listOf(
+            Voice(VOICE_DELEITE, esLocale, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false, features),
             Voice(VOICE_CINE, esLocale, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false, features),
             Voice(VOICE_AUTORIDAD, esLocale, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false, features),
             Voice(VOICE_SERENA, esLocale, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false, features)
@@ -79,12 +81,12 @@ class VozCineTtsService : TextToSpeechService() {
     }
 
     override fun onGetDefaultVoiceNameFor(lang: String?, country: String?, variant: String?): String {
-        return VOICE_CINE
+        return VOICE_DELEITE
     }
 
     override fun onIsValidVoiceName(voiceName: String?): Int {
         return when (voiceName) {
-            VOICE_CINE, VOICE_AUTORIDAD, VOICE_SERENA -> TextToSpeech.SUCCESS
+            VOICE_DELEITE, VOICE_CINE, VOICE_AUTORIDAD, VOICE_SERENA -> TextToSpeech.SUCCESS
             else -> TextToSpeech.ERROR
         }
     }
@@ -120,14 +122,19 @@ class VozCineTtsService : TextToSpeechService() {
 
         val profile = VoiceSettingsStore.load(applicationContext)
         val effectiveMode = when (request?.voiceName) {
+            VOICE_DELEITE -> VoiceMode.DELEITE
             VOICE_AUTORIDAD -> VoiceMode.AUTORIDAD
             VOICE_SERENA -> VoiceMode.SERENA
+            VOICE_CINE -> VoiceMode.CINE
             else -> profile.mode
         }
 
         val androidRate = ((request?.speechRate ?: 100).coerceIn(50, 250)) / 100f
         val androidPitch = ((request?.pitch ?: 100).coerceIn(50, 200)) / 100f
-        val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
+        val chunks = SpanishTextNormalizer.splitIntoReadingChunks(
+            rawText = text,
+            deleiteClauseSplit = effectiveMode == VoiceMode.DELEITE
+        )
         if (chunks.isEmpty()) {
             callback.start(CastellanoEngine.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
             callback.done()
@@ -146,19 +153,22 @@ class VozCineTtsService : TextToSpeechService() {
 
                 for ((index, chunk) in chunks.withIndex()) {
                     if (stopped.get()) break
-                    val situation = SituationalProsodyAnalyzer.analyze(chunk, effectiveMode)
+                    val situation = SituationalProsodyAnalyzer.analyze(chunk.text, effectiveMode)
                     val out = engine.synthesizeChunk(
-                        text = chunk,
+                        text = chunk.text,
                         profile = profile.copy(mode = effectiveMode),
                         situation = situation,
                         externalRateMultiplier = androidRate,
                         externalPitchMultiplier = androidPitch,
+                        sentenceIndexInParagraph = chunk.sentenceIndexInParagraph,
+                        sentencesInParagraph = chunk.sentencesInParagraph,
                         isCancelled = { stopped.get() }
                     ) ?: break
 
                     streamBytes(out.pcm16, maxChunkBytes, callback)
-                    if (index < chunks.lastIndex && !stopped.get()) {
-                        streamBytes(ByteArray((sr * situation.pauseAfterMs / androidRate / 1000f).toInt() * 2), maxChunkBytes, callback)
+                    val pauseMs = PausePlanner.pauseMs(chunk, index, situation, effectiveMode, androidRate)
+                    if (pauseMs > 0 && !stopped.get()) {
+                        streamBytes(ByteArray((sr * pauseMs / 1000f).toInt() * 2), maxChunkBytes, callback)
                     }
                 }
             }
@@ -187,6 +197,7 @@ class VozCineTtsService : TextToSpeechService() {
 
     companion object {
         private const val TAG = "VozCineTtsService"
+        const val VOICE_DELEITE = "es-ES-valeria-deleite"
         const val VOICE_CINE = "es-ES-valeria-cine"
         const val VOICE_AUTORIDAD = "es-ES-valeria-autoridad"
         const val VOICE_SERENA = "es-ES-valeria-serena"

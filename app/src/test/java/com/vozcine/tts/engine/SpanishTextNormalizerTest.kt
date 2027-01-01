@@ -66,4 +66,19 @@ class SpanishTextNormalizerTest {
         says("Abre el PDF.", "Abre el pe de efe.")
         says("Tengo 1 gato.", "Tengo un gato.")
     }
+
+    @Test
+    fun preservesParagraphsAndSentenceIndicesInReadingChunks() {
+        val text = "Primera frase. Segunda frase.\n\nTercera frase en nuevo párrafo, " +
+            "con una cláusula lo bastante larga como para respirar con naturalidad, " +
+            "y seguir leyendo con calma durante horas.\n\n¿Cuarta frase?"
+        val chunks = SpanishTextNormalizer.splitIntoReadingChunks(text, deleiteClauseSplit = true)
+        assertTrue(chunks.any { it.breakAfter == SpanishTextNormalizer.BreakType.PARAGRAPH })
+        assertTrue(chunks.any { it.breakAfter == SpanishTextNormalizer.BreakType.CLAUSE })
+        assertTrue(chunks.last().isEndOfText)
+        assertEquals(0, chunks[0].sentenceIndexInParagraph)
+        assertEquals(2, chunks[0].sentencesInParagraph)
+        assertEquals(1, chunks[1].sentenceIndexInParagraph)
+        assertEquals(SpanishTextNormalizer.BreakType.PARAGRAPH, chunks[1].breakAfter)
+    }
 }

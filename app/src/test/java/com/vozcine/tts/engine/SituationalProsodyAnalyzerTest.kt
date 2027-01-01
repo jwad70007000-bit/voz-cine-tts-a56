@@ -58,4 +58,20 @@ class SituationalProsodyAnalyzerTest {
             SituationalProsodyAnalyzer.analyze("¡Atención urgente!", VoiceMode.SERENA)
         )
     }
+
+    @Test
+    fun deleiteRoutesStatementsQuestionsAndExclamations() {
+        assertEquals(
+            Situation.DELEITE_LECTURA,
+            SituationalProsodyAnalyzer.analyze("La tarde caía despacio sobre la plaza.", VoiceMode.DELEITE)
+        )
+        assertEquals(
+            Situation.PREGUNTA_DINAMICA,
+            SituationalProsodyAnalyzer.analyze("¿Escuchaste el viento?", VoiceMode.DELEITE)
+        )
+        assertEquals(
+            Situation.AUTORIDAD_ALERTA,
+            SituationalProsodyAnalyzer.analyze("¡Qué sorpresa!", VoiceMode.DELEITE)
+        )
+    }
 }

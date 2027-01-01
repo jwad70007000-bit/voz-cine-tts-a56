@@ -224,55 +224,157 @@ object SpanishTextNormalizer {
         return n.toString()
     }
 
+    enum class BreakType { CLAUSE, PERIOD, QUESTION, EXCLAMATION, ELLIPSIS, PARAGRAPH }
+
+    data class ReadingChunk(
+        val text: String,
+        val breakAfter: BreakType,
+        val sentenceIndexInParagraph: Int,
+        val sentencesInParagraph: Int,
+        val isEndOfText: Boolean = false
+    )
+
+    private fun breakTypeOf(text: String): BreakType {
+        val t = text.trim()
+        if (t.isEmpty()) return BreakType.PERIOD
+        if (t.endsWith("…") || t.endsWith("...")) return BreakType.ELLIPSIS
+        return when (t.last()) {
+            '?' -> BreakType.QUESTION
+            '!' -> BreakType.EXCLAMATION
+            ',', ';', '—', ':' -> BreakType.CLAUSE
+            else -> BreakType.PERIOD
+        }
+    }
+
+    /**
+     * Splits text into structured chunks preserving paragraph breaks (`\n`) and, when
+     * [deleiteClauseSplit] is enabled, splitting long sentences at natural breath clauses.
+     */
+    fun splitIntoReadingChunks(
+        rawText: String,
+        deleiteClauseSplit: Boolean = true,
+        maxLen: Int = 185
+    ): List<ReadingChunk> {
+        val paragraphs = rawText.split(Regex("\\r?\\n+"))
+            .map { normalizeForSpanish(it) }
+            .filter { it.isNotEmpty() }
+        if (paragraphs.isEmpty()) return emptyList()
+
+        val result = ArrayList<ReadingChunk>()
+        for ((pIdx, para) in paragraphs.withIndex()) {
+            val rawSentences = para.split(SENTENCE_SPLIT_REGEX)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            if (rawSentences.isEmpty()) continue
+
+            val paraChunks = ArrayList<Triple<String, BreakType, Int>>()
+            for ((sIdx, sent) in rawSentences.withIndex()) {
+                if (deleiteClauseSplit && sent.length > 105 &&
+                    (sent.contains(',') || sent.contains(';') || sent.contains('—'))
+                ) {
+                    val parts = sent.split(Regex("(?<=[,;—:])\\s+"))
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                    var buf = ""
+                    for (pt in parts) {
+                        if (pt.length > maxLen) {
+                            if (buf.isNotEmpty()) {
+                                paraChunks.add(Triple(buf, breakTypeOf(buf), sIdx))
+                                buf = ""
+                            }
+                            splitByWords(pt, maxLen).forEach { w ->
+                                paraChunks.add(Triple(w, breakTypeOf(w), sIdx))
+                            }
+                        } else if (buf.isEmpty()) {
+                            buf = pt
+                        } else if (buf.length + 1 + pt.length <= 95) {
+                            buf = "$buf $pt"
+                        } else if (buf.length >= 28) {
+                            paraChunks.add(Triple(buf, breakTypeOf(buf), sIdx))
+                            buf = pt
+                        } else {
+                            buf = "$buf $pt"
+                        }
+                    }
+                    if (buf.isNotEmpty()) {
+                        paraChunks.add(Triple(buf, breakTypeOf(buf), sIdx))
+                    }
+                } else if (sent.length <= maxLen) {
+                    paraChunks.add(Triple(sent, breakTypeOf(sent), sIdx))
+                } else {
+                    val subParts = sent.split(Regex("(?<=[,:])\\s+"))
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                    val buf = StringBuilder()
+                    for (part in subParts) {
+                        if (part.length > maxLen) {
+                            if (buf.isNotEmpty()) {
+                                val t = buf.toString().trim()
+                                paraChunks.add(Triple(t, breakTypeOf(t), sIdx))
+                                buf.setLength(0)
+                            }
+                            splitByWords(part, maxLen).forEach { w ->
+                                paraChunks.add(Triple(w, breakTypeOf(w), sIdx))
+                            }
+                        } else {
+                            if (buf.isNotEmpty() && buf.length + 1 + part.length > maxLen) {
+                                val t = buf.toString().trim()
+                                paraChunks.add(Triple(t, breakTypeOf(t), sIdx))
+                                buf.setLength(0)
+                            }
+                            if (buf.isNotEmpty()) buf.append(' ')
+                            buf.append(part)
+                        }
+                    }
+                    if (buf.isNotEmpty()) {
+                        val t = buf.toString().trim()
+                        paraChunks.add(Triple(t, breakTypeOf(t), sIdx))
+                    }
+                }
+            }
+
+            val totalSents = maxOf(1, rawSentences.size)
+            val isLastPara = pIdx == paragraphs.lastIndex
+            for ((cIdx, item) in paraChunks.withIndex()) {
+                val (txt, brk, sIdx) = item
+                val isLastInPara = cIdx == paraChunks.lastIndex
+                val finalBreak = if (isLastInPara && !isLastPara) BreakType.PARAGRAPH else brk
+                result.add(
+                    ReadingChunk(
+                        text = txt,
+                        breakAfter = finalBreak,
+                        sentenceIndexInParagraph = sIdx,
+                        sentencesInParagraph = totalSents,
+                        isEndOfText = isLastInPara && isLastPara
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    private fun splitByWords(part: String, maxLen: Int): List<String> {
+        val out = ArrayList<String>()
+        val wBuf = StringBuilder()
+        for (w in part.split(' ')) {
+            if (w.isEmpty()) continue
+            if (wBuf.isNotEmpty() && wBuf.length + 1 + w.length > maxLen) {
+                out.add(wBuf.toString().trim())
+                wBuf.setLength(0)
+            }
+            if (wBuf.isNotEmpty()) wBuf.append(' ')
+            wBuf.append(w)
+        }
+        if (wBuf.isNotEmpty()) out.add(wBuf.toString().trim())
+        return out
+    }
+
     /**
      * Splits long text into natural sentence chunks (<= maxLen chars) so the first audio
      * arrives quickly and each sentence gets its own situational expressiveness.
      */
     fun splitIntoChunks(rawText: String, maxLen: Int = 200): List<String> {
-        val normalized = normalizeForSpanish(rawText)
-        if (normalized.isEmpty()) return emptyList()
-
-        val rawSentences = normalized.split(SENTENCE_SPLIT_REGEX)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-
-        val result = ArrayList<String>()
-        for (sentence in rawSentences) {
-            if (sentence.length <= maxLen) {
-                result.add(sentence)
-            } else {
-                val subParts = sentence.split(Regex("(?<=[,:])\\s+"))
-                val buf = StringBuilder()
-                for (part in subParts) {
-                    if (part.length > maxLen) {
-                        if (buf.isNotEmpty()) {
-                            result.add(buf.toString().trim())
-                            buf.setLength(0)
-                        }
-                        val words = part.split(' ')
-                        val wBuf = StringBuilder()
-                        for (w in words) {
-                            if (wBuf.isNotEmpty() && wBuf.length + 1 + w.length > maxLen) {
-                                result.add(wBuf.toString().trim())
-                                wBuf.setLength(0)
-                            }
-                            if (wBuf.isNotEmpty()) wBuf.append(' ')
-                            wBuf.append(w)
-                        }
-                        if (wBuf.isNotEmpty()) result.add(wBuf.toString().trim())
-                    } else {
-                        if (buf.isNotEmpty() && buf.length + 1 + part.length > maxLen) {
-                            result.add(buf.toString().trim())
-                            buf.setLength(0)
-                        }
-                        if (buf.isNotEmpty()) buf.append(' ')
-                        buf.append(part)
-                    }
-                }
-                if (buf.isNotEmpty()) result.add(buf.toString().trim())
-            }
-        }
-        return result
+        return splitIntoReadingChunks(rawText, deleiteClauseSplit = false, maxLen = maxLen).map { it.text }
     }
 
     private enum class Form { PLAIN, BEFORE_NOUN, FEMININE }

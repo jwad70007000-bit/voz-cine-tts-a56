@@ -19,6 +19,7 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.vozcine.tts.engine.CastellanoEngine
+import com.vozcine.tts.engine.PausePlanner
 import com.vozcine.tts.engine.SituationalProsodyAnalyzer
 import com.vozcine.tts.engine.SpanishTextNormalizer
 import com.vozcine.tts.engine.VoiceMode
@@ -103,6 +104,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyProfileToUi(p: VoiceProfile) {
         val chipId = when (p.mode) {
+            VoiceMode.DELEITE -> R.id.chipDeleite
             VoiceMode.AUTO -> R.id.chipAuto
             VoiceMode.CINE -> R.id.chipCine
             VoiceMode.AUTORIDAD -> R.id.chipAutoridad
@@ -130,12 +132,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun saveCurrentProfile() {
         val mode = when (chipGroupMode.checkedChipId) {
+            R.id.chipAuto -> VoiceMode.AUTO
             R.id.chipCine -> VoiceMode.CINE
             R.id.chipAutoridad -> VoiceMode.AUTORIDAD
             R.id.chipCercana -> VoiceMode.CERCANA
             R.id.chipAlerta -> VoiceMode.ALERTA
             R.id.chipSerena -> VoiceMode.SERENA
-            else -> VoiceMode.AUTO
+            else -> VoiceMode.DELEITE
         }
         profile = VoiceProfile(
             mode = mode,
@@ -154,6 +157,12 @@ class MainActivity : AppCompatActivity() {
             openTtsSettings()
         }
 
+        findViewById<MaterialButton>(R.id.btnPresetLibro).setOnClickListener {
+            etSample.setText(
+                "La tarde caía despacio sobre la plaza mayor, mientras el viento arrastraba el olor a pan reciente y lluvia temprana. Clara cerró la ventana y escuchó el silencio de su casa.\n\n" +
+                    "Sobre la mesa descansaba un cuaderno azul; dentro guardaba notas escritas durante diez años de viajes. ¿Cuántas veces pasamos de largo frente a lo esencial?"
+            )
+        }
         findViewById<MaterialButton>(R.id.btnPresetCine).setOnClickListener {
             etSample.setText("En la quietud de la madrugada, una sola decisión puede cambiar el corazón de la ciudad.")
         }
@@ -258,7 +267,10 @@ class MainActivity : AppCompatActivity() {
             try {
                 val bundle = withContext(Dispatchers.IO) {
                     engine.ensureInitialized()
-                    val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
+                    val chunks = SpanishTextNormalizer.splitIntoReadingChunks(
+                        rawText = text,
+                        deleiteClauseSplit = profile.mode == VoiceMode.DELEITE
+                    )
                     val pcmOut = ByteArrayOutputStream()
                     val labels = LinkedHashSet<String>()
                     var elapsed = 0L
@@ -266,20 +278,23 @@ class MainActivity : AppCompatActivity() {
 
                     for ((idx, chunk) in chunks.withIndex()) {
                         if (cancelPlayback.get()) break
-                        val sit = SituationalProsodyAnalyzer.analyze(chunk, profile.mode)
+                        val sit = SituationalProsodyAnalyzer.analyze(chunk.text, profile.mode)
                         labels.add(sit.displayName)
                         val res = engine.synthesizeChunk(
-                            text = chunk,
+                            text = chunk.text,
                             profile = profile,
                             situation = sit,
+                            sentenceIndexInParagraph = chunk.sentenceIndexInParagraph,
+                            sentencesInParagraph = chunk.sentencesInParagraph,
                             isCancelled = { cancelPlayback.get() }
                         ) ?: break
                         pcmOut.write(res.pcm16)
                         elapsed += res.elapsedMs
                         duration += res.durationSec
-                        if (idx < chunks.lastIndex) {
-                            pcmOut.write(silence(sit.pauseAfterMs))
-                            duration += sit.pauseAfterMs / 1000f
+                        val pauseMs = PausePlanner.pauseMs(chunk, idx, sit, profile.mode)
+                        if (pauseMs > 0) {
+                            pcmOut.write(silence(pauseMs))
+                            duration += pauseMs / 1000f
                         }
                     }
                     SynthBundle(pcmOut.toByteArray(), engine.sampleRate, labels.joinToString(" + "), elapsed, duration)
@@ -358,16 +373,26 @@ class MainActivity : AppCompatActivity() {
 
         uiScope.launch {
             try {
-                val fileName = "ValeriaCine_Castellano_${System.currentTimeMillis()}.wav"
+                val fileName = "ValeriaCine_Deleite_${System.currentTimeMillis()}.wav"
                 val savedLocation = withContext(Dispatchers.IO) {
                     engine.ensureInitialized()
-                    val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
+                    val chunks = SpanishTextNormalizer.splitIntoReadingChunks(
+                        rawText = text,
+                        deleiteClauseSplit = profile.mode == VoiceMode.DELEITE
+                    )
                     val pcmOut = ByteArrayOutputStream()
                     for ((idx, chunk) in chunks.withIndex()) {
-                        val sit = SituationalProsodyAnalyzer.analyze(chunk, profile.mode)
-                        val res = engine.synthesizeChunk(chunk, profile, sit) ?: continue
+                        val sit = SituationalProsodyAnalyzer.analyze(chunk.text, profile.mode)
+                        val res = engine.synthesizeChunk(
+                            text = chunk.text,
+                            profile = profile,
+                            situation = sit,
+                            sentenceIndexInParagraph = chunk.sentenceIndexInParagraph,
+                            sentencesInParagraph = chunk.sentencesInParagraph
+                        ) ?: continue
                         pcmOut.write(res.pcm16)
-                        if (idx < chunks.lastIndex) pcmOut.write(silence(sit.pauseAfterMs))
+                        val pauseMs = PausePlanner.pauseMs(chunk, idx, sit, profile.mode)
+                        if (pauseMs > 0) pcmOut.write(silence(pauseMs))
                     }
                     val wavBytes = buildWavFile(pcmOut.toByteArray(), engine.sampleRate)
                     writeWavToDownloads(fileName, wavBytes)

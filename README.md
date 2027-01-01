@@ -1,12 +1,17 @@
-# Voz Cine TTS v3.0 · castellano de España, sin conexión
+# Voz Cine TTS v3.1 · Voz Deleite (castellano de España, sin conexión)
 
-Motor de texto a voz para Android (Samsung Galaxy A56, ARM64). Mujer, castellano peninsular.
+Motor de texto a voz para Android (Samsung Galaxy A56, ARM64). Mujer, castellano peninsular, afinado para escuchar libros durante horas con auriculares sin fatiga.
 
-## Qué cambia en la v3.0
-- **Voz nueva.** La v2.0 (Kokoro `ef_dora`) recibía bien la «z», pero la pronunciaba como «s»: al medir el audio, la diferencia entre *casa* y *caza* era de 0-1 dB. La locutora actual (corpus Sharvard, `es_ES`) las distingue en 12 de 12 pares, con unos 10 dB. Además, la v2.0 mezclaba hasta un 38 % de otras voces, casi todas inglesas y americanas.
-- **Pronunciación.** Diccionario de unas 60.000 palabras, reglas para el resto y enlace natural entre palabras.
-- **Lectura.** Miles, decimales, euros, fechas, horas, teléfonos, números romanos y siglas.
-- **Acabado.** Tono ajustable, calidez, presencia y volumen parejo.
+## Qué cambia en la v3.1 (modo **Deleite** por defecto)
+- **Pausas vivas y párrafos reales:** conserva los saltos de línea (`\n`), divide frases largas en pausas respiratorias y ajusta cada silencio según puntuación, longitud y una pequeña variación humana.
+- **Mejor toma de tres:** genera 3 tomas por frase y se queda con la más limpia y estable (mayor periodicidad/HNR, menos temblor y menos clics).
+- **Declinación natural de párrafo:** el tono baja suavemente a lo largo del párrafo y vuelve a subir al empezar el siguiente, posando los finales de frase.
+- **Acabado aterciopelado y seco:** sin ambiente de sala para maximizar la limpieza (`HNR`), suavizado sutil en `3,1 kHz` y control de graves en `380 Hz`, sin tocar la banda `4–10 kHz` que distingue `/s/` de `/θ/`.
+- **Muestras en `muestras/`:** `A_equilibrada.mp3`, `B_calida_grave.mp3` y `C_mas_viva.mp3`.
+
+## Base de la v3.0
+- **Voz:** locutora española real (Piper `es_ES-sharvard-medium`, corpus Sharvard, `es_ES`, `sid = 1`), que distingue *casa/caza* en 12 de 12 pares. Sin Kokoro ni mezclas de voces.
+- **Pronunciación:** diccionario de ~60.000 palabras, enlace entre palabras y lectura corregida de miles, decimales, euros, fechas, horas, teléfonos, romanos y siglas.
 
 ## Instalar
 Desinstala la versión anterior (cada compilación se firma con una clave distinta), instala el APK y elige *Voz Cine TTS* en Ajustes → Administración general → Texto a voz.

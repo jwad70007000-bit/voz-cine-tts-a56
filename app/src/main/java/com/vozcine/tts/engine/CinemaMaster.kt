@@ -24,18 +24,24 @@ object CinemaMaster {
         } else {
             stretchWithContour(raw, sampleRate, plan.pitch, plan.endPitchShift)
         }
-        x = biquad(x, highPass(70f, sampleRate))
+        x = biquad(x, highPass(plan.highPassHz, sampleRate))
         if (plan.warmthDb > 0.05f) {
-            x = biquad(x, peak(205f, 0.85f, plan.warmthDb * 0.6f, sampleRate))
+            x = biquad(x, peak(plan.warmthHz, 0.85f, plan.warmthDb * 0.6f, sampleRate))
+        }
+        if (plan.mudCutDb < -0.05f) {
+            x = biquad(x, peak(380f, 1.2f, plan.mudCutDb, sampleRate))
         }
         if (abs(plan.presenceDb) > 0.05f) {
             x = biquad(x, peak(2850f, 0.95f, plan.presenceDb * 0.7f, sampleRate))
+        }
+        if (plan.velvetCutDb < -0.05f) {
+            x = biquad(x, peak(3100f, 0.95f, plan.velvetCutDb, sampleRate))
         }
         if (plan.ambienceMix > 0.02f) {
             addStudioAmbience(x, sampleRate, plan.ambienceMix)
         }
         compress(x, sampleRate)
-        level(x, plan.gainDb)
+        level(x, plan.gainDb, plan.targetDbfs)
         fade(x, sampleRate)
         return x
     }
@@ -155,10 +161,10 @@ object CinemaMaster {
         }
     }
 
-    private fun level(x: FloatArray, gainDb: Float) {
+    private fun level(x: FloatArray, gainDb: Float, targetDbfs: Float = -19f) {
         val rms = rmsOfSpeech(x)
         if (rms <= 1e-5f) return
-        val target = 10f.pow((-19f + gainDb) / 20f)
+        val target = 10f.pow((targetDbfs + gainDb) / 20f)
         val g = (target / rms).coerceAtMost(12f)
         for (i in x.indices) {
             val v = x[i] * g

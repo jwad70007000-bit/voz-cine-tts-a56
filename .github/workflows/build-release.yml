@@ -6,7 +6,7 @@ on:
       tag:
         description: "Release tag to attach the APK to"
         required: true
-        default: "v3.0.0"
+        default: "v3.1.0"
 
 permissions:
   contents: write
@@ -59,14 +59,14 @@ jobs:
       - name: Run unit tests and assemble signed release APK
         run: |
           gradle --no-daemon testDebugUnitTest assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk VozCineTTS-A56-v3.0-Castellano.apk
-          ls -lh VozCineTTS-A56-v3.0-Castellano.apk
+          cp app/build/outputs/apk/release/app-release.apk VozCineTTS-A56-v3.1-Deleite.apk
+          ls -lh VozCineTTS-A56-v3.1-Deleite.apk
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VozCineTTS-A56-v3.0-Castellano
-          path: VozCineTTS-A56-v3.0-Castellano.apk
+          name: VozCineTTS-A56-v3.1-Deleite
+          path: VozCineTTS-A56-v3.1-Deleite.apk
           retention-days: 30
 
       - name: Upload APK to GitHub Release
@@ -74,4 +74,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          gh release upload "${TAG}" VozCineTTS-A56-v3.0-Castellano.apk --clobber
+          gh release upload "${TAG}" VozCineTTS-A56-v3.1-Deleite.apk --clobber

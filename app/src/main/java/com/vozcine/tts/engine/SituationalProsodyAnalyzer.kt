@@ -19,6 +19,18 @@ enum class Situation(
     val endPitchShift: Float,
     val ambienceMix: Float
 ) {
+    DELEITE_LECTURA(
+        displayName = "Deleite · Lectura larga",
+        pitchShift = -0.025f,
+        speedShift = -0.065f,
+        livelinessShift = 0.04f,
+        gainDb = 0.0f,
+        pauseAfterMs = 485,
+        warmthDeltaDb = 1.0f,
+        presenceDeltaDb = 0.0f,
+        endPitchShift = -0.022f,
+        ambienceMix = 0.0f
+    ),
     CINE_NARRACION(
         displayName = "Cine · Narración",
         pitchShift = -0.015f,
@@ -52,7 +64,7 @@ enum class Situation(
         pauseAfterMs = 430,
         warmthDeltaDb = 0.0f,
         presenceDeltaDb = 0.6f,
-        endPitchShift = 0.055f,
+        endPitchShift = 0.052f,
         ambienceMix = 0.50f
     ),
     SERENA_CALMA(
@@ -104,6 +116,14 @@ object SituationalProsodyAnalyzer {
 
     fun analyze(sentence: String, mode: VoiceMode): Situation {
         return when (mode) {
+            VoiceMode.DELEITE -> {
+                val trimmed = sentence.trim()
+                when {
+                    trimmed.contains('¿') || trimmed.contains('?') -> Situation.PREGUNTA_DINAMICA
+                    trimmed.contains('¡') || trimmed.contains('!') -> Situation.AUTORIDAD_ALERTA
+                    else -> Situation.DELEITE_LECTURA
+                }
+            }
             VoiceMode.CINE -> Situation.CINE_NARRACION
             VoiceMode.AUTORIDAD -> Situation.AUTORIDAD_ALERTA
             VoiceMode.CERCANA -> Situation.PREGUNTA_DINAMICA

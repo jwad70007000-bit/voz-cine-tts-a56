@@ -95,6 +95,8 @@ class CastellanoEngine(private val context: Context) {
         situation: Situation,
         externalRateMultiplier: Float = 1f,
         externalPitchMultiplier: Float = 1f,
+        sentenceIndexInParagraph: Int = 0,
+        sentencesInParagraph: Int = 1,
         isCancelled: () -> Boolean = { false }
     ): SynthesisOutput? {
         ensureInitialized()
@@ -107,7 +109,13 @@ class CastellanoEngine(private val context: Context) {
             val ortEnv = env ?: return@withLock null
             val ortSession = session ?: return@withLock null
             val t0 = System.nanoTime()
-            val base = RenderPlan.of(profile, situation, externalRateMultiplier)
+            val base = RenderPlan.of(
+                profile = profile,
+                situation = situation,
+                externalRate = externalRateMultiplier,
+                sentenceIndexInParagraph = sentenceIndexInParagraph,
+                sentencesInParagraph = sentencesInParagraph
+            )
             val p = (base.pitch * externalPitchMultiplier).coerceIn(0.6f, 1.6f)
             val plan = base.copy(pitch = p, lengthScale = base.lengthScale * p / base.pitch)
 
@@ -126,12 +134,27 @@ class CastellanoEngine(private val context: Context) {
                     ),
                     "sid" to track(OnnxTensor.createTensor(ortEnv, LongBuffer.wrap(longArrayOf(SPEAKER_FEMALE)), longArrayOf(1L)))
                 )
-                val raw = ortSession.run(inputs).use { result ->
-                    val buf = (result.get(0) as OnnxTensor).floatBuffer
-                    FloatArray(buf.remaining()).also { buf.get(it) }
+                val numTakes = plan.takes.coerceIn(1, 5)
+                var bestRaw: FloatArray? = null
+                var bestScore = Float.NEGATIVE_INFINITY
+                for (take in 0 until numTakes) {
+                    if (isCancelled()) return@withLock null
+                    val raw = ortSession.run(inputs).use { result ->
+                        val buf = (result.get(0) as OnnxTensor).floatBuffer
+                        FloatArray(buf.remaining()).also { buf.get(it) }
+                    }
+                    if (numTakes == 1) {
+                        bestRaw = raw
+                    } else {
+                        val sc = TakeScorer.score(raw, SAMPLE_RATE)
+                        if (sc > bestScore || bestRaw == null) {
+                            bestScore = sc
+                            bestRaw = raw
+                        }
+                    }
                 }
                 if (isCancelled()) return@withLock null
-                val audio = CinemaMaster.process(raw, SAMPLE_RATE, plan)
+                val audio = CinemaMaster.process(bestRaw ?: FloatArray(0), SAMPLE_RATE, plan)
                 SynthesisOutput(
                     pcm16 = toPcm16(audio),
                     samples = audio.size,
