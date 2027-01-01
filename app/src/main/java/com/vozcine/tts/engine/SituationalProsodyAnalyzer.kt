@@ -124,7 +124,61 @@ object SituationalProsodyAnalyzer {
         "toda", "todo", "todos", "todas", "aquella", "aquel", "este", "esta"
     )
 
+    data class PhraseProsody(
+        val focusPositions: List<Float> = emptyList(),
+        val commaPositions: List<Float> = emptyList(),
+        val isYesNoQuestion: Boolean = false,
+        val isWhQuestion: Boolean = false,
+        val isExclamation: Boolean = false,
+        val isDialogue: Boolean = false
+    )
+
+    private val WH_PREFIXES = listOf(
+        "qué ", "que ", "cómo ", "como ", "dónde ", "donde ", "cuándo ", "cuando ",
+        "quién ", "quien ", "quiénes ", "quienes ", "cuánto ", "cuánta ", "cuántos ", "cuántas ",
+        "cuál ", "cuáles ", "por qué ", "para qué ", "a qué ", "de qué ", "en qué ", "con quién ",
+        "a quién ", "a dónde ", "adónde ", "desde cuándo ", "hasta cuándo "
+    )
+
     private val WORD_REGEX = Regex("[\\p{L}]+")
+
+    /**
+     * Analyses intra-phrase prosodic markers: focus words, enumeration commas,
+     * yes/no vs wh-questions, exclamations, and dialogue.
+     */
+    fun analyzePhrase(text: String): PhraseProsody {
+        val trimmed = text.trim()
+        val isQ = trimmed.contains('¿') || trimmed.contains('?')
+        var isWh = false
+        var isYn = false
+        if (isQ) {
+            val qIdx = trimmed.indexOf('¿')
+            val afterQ = (if (qIdx >= 0) trimmed.substring(qIdx + 1) else trimmed)
+                .trimStart()
+                .lowercase(Locale("es", "ES"))
+            isWh = WH_PREFIXES.any { afterQ.startsWith(it) }
+            isYn = !isWh
+        }
+        val isEx = trimmed.contains('¡') || trimmed.contains('!')
+        val isDlg = trimmed.contains('—') || trimmed.contains('"') || trimmed.contains('«') || trimmed.contains('»')
+
+        val n = trimmed.length.coerceAtLeast(1)
+        val commas = ArrayList<Float>()
+        for (i in trimmed.indices) {
+            if (trimmed[i] == ',' || trimmed[i] == ';') {
+                val pos = i.toFloat() / n
+                if (pos in 0.10f..0.88f) commas.add(pos)
+            }
+        }
+        return PhraseProsody(
+            focusPositions = findFocusPositions(trimmed),
+            commaPositions = commas,
+            isYesNoQuestion = isYn,
+            isWhQuestion = isWh,
+            isExclamation = isEx,
+            isDialogue = isDlg
+        )
+    }
 
     /**
      * Locates 1–2 salient content words inside [text] (relative positions in `[0.15, 0.80]`)

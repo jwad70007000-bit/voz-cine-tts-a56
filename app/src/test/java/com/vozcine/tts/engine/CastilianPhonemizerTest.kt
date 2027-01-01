@@ -74,4 +74,33 @@ class CastilianPhonemizerTest {
         val out = CastilianPhonemizer.phonemize("¿Cómo estás? ¡Gracias")
         assertTrue(out, '¿' !in out && '¡' !in out && '?' in out && out.endsWith("."))
     }
+
+    @Test
+    fun fixesDictionaryExceptionsAndDifficultWords() {
+        assertEquals("deskansˈaβa", CastilianPhonemizer.phonemizeWord("descansaba"))
+        assertEquals("ˈaβɾe la", CastilianPhonemizer.phonemizeWord("ábrela"))
+        assertEquals("aʝˌuntamjˈɛnto", CastilianPhonemizer.phonemizeWord("ayuntamiento"))
+        assertEquals("ˌoβliɣˈaɾte", CastilianPhonemizer.phonemizeWord("obligarte"))
+        assertEquals("kˌompɾensjˈon", CastilianPhonemizer.phonemizeWord("comprensión"))
+        assertEquals("respˈondes", CastilianPhonemizer.phonemizeWord("respondes"))
+        assertEquals("oɾˈiʎas", CastilianPhonemizer.phonemizeWord("orillas"))
+        assertEquals("xˈokins", CastilianPhonemizer.phonemizeWord("Hawkins"))
+        assertEquals("rˌepɾimˈiðas", CastilianPhonemizer.phonemizeWord("reprimidas"))
+        assertEquals("tɾipulaθjˈon", CastilianPhonemizer.phonemizeWord("tripulación"))
+        assertEquals("bˌalkˈon", CastilianPhonemizer.phonemizeWord("balcón"))
+    }
+
+    @Test
+    fun appliesForeignAndProperNameOverrides() {
+        assertEquals("ɡwatsˈap", CastilianPhonemizer.phonemizeWord("WhatsApp"))
+        assertEquals("ɡˈuɣel", CastilianPhonemizer.phonemizeWord("Google"))
+        assertEquals("ʝutˈub", CastilianPhonemizer.phonemizeWord("YouTube"))
+        assertEquals("blutˈuθ", CastilianPhonemizer.phonemizeWord("Bluetooth"))
+        assertEquals("ɡwˈifi", CastilianPhonemizer.phonemizeWord("wifi"))
+        assertEquals("estɾˈimiŋ", CastilianPhonemizer.phonemizeWord("streaming"))
+        assertEquals("xˈoliwuð", CastilianPhonemizer.phonemizeWord("Hollywood"))
+        assertEquals("ʃˈekspiɾ", CastilianPhonemizer.phonemizeWord("Shakespeare"))
+        assertEquals("kˈembɾitʃ", CastilianPhonemizer.phonemizeWord("Cambridge"))
+        assertTrue(CastilianPhonemizer.overrideCount >= 75)
+    }
 }

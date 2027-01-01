@@ -25,16 +25,21 @@ object SpanishTextNormalizer {
     private const val NUM = "(?:\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,\\d+)?"
 
     private val URL_REGEX = Regex("(?:https?://|www\\.)\\S+", RegexOption.IGNORE_CASE)
+    private val ISO_DATE_REGEX = Regex("\\b(\\d{4})-([01]\\d)-([0-3]\\d)\\b")
     private val DATE_REGEX = Regex("\\b([0-3]?\\d)[/-]([01]?\\d)[/-](\\d{4})\\b")
     private val TIME_REGEX = Regex("\\b([01]?\\d|2[0-3]):([0-5]\\d)(?::[0-5]\\d)?\\s*(?:h\\b|hrs?\\b)?")
     private val PHONE_REGEX = Regex("(?<![\\d.,])([6789]\\d{2})[ .-]?(\\d{3})[ .-]?(\\d{3})(?![\\d.,]*\\d)")
     private val MONEY_AFTER_REGEX = Regex("($NUM|\\d+\\.\\d{1,2})\\s*(€|euros?\\b|\\$|dólares\\b|£|libras\\b)", RegexOption.IGNORE_CASE)
     private val MONEY_BEFORE_REGEX = Regex("(€|\\$|£)\\s*($NUM|\\d+\\.\\d{1,2})")
     private val PERCENT_REGEX = Regex("($NUM|\\d+\\.\\d+)\\s*%")
+    private val ORDINAL_ER_REGEX = Regex("\\b([13])\\s*\\.?\\s*er\\b", RegexOption.IGNORE_CASE)
     private val ORDINAL_REGEX = Regex("\\b(\\d{1,2})\\s*\\.?\\s*([ºª])")
-    private val UNIT_REGEX = Regex("(?<![\\d.,])($NUM|\\d+\\.\\d+)\\s*(km/h|km|kg|cm|mm|ml|mg|gb|mb|tb|m²|m2|ºc|°c|°|m|g|l|h|min)(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+    private val MULTIPLIER_REGEX = Regex("(?<![\\p{L}\\d.,])($NUM|\\d+\\.\\d+)\\s*[x×](?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+    private val NEGATIVE_NUM_REGEX = Regex("(?<![\\p{L}\\d])-\\s*($NUM|\\d+\\.\\d+)")
+    private val UNIT_REGEX = Regex("(?<![\\d.,])($NUM|\\d+\\.\\d+)\\s*(km/h|khz|mah|km|kg|cm|mm|ml|mg|gb|mb|tb|hz|db|ms|seg|kw|m²|m2|ºc|°c|ºf|°f|°|m|g|l|h|w|min)(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+    private val ALPHANUM_CODE_REGEX = Regex("\\b(?:5G|4G|3D|4K|8K|CO2|H2O|MP3|MP4|iOS|macOS)\\b")
     private val ROMAN_REGEX = Regex("\\b(?=[IVXLC]{2,}\\b)(X{0,3}(?:IX|IV|V?I{0,3})|XL|L?X{0,3}(?:IX|IV|V?I{0,3}))\\b")
-    private val ROMAN_ONE_LETTER_REGEX = Regex("\\b(siglo|capítulo|tomo|acto|volumen)\\s+([IVX])\\b", RegexOption.IGNORE_CASE)
+    private val ROMAN_ONE_LETTER_REGEX = Regex("\\b(siglo|capítulo|tomo|acto|volumen|carlos|felipe|alfonso|isabel|enrique|luis|fernando|juan|pío|benedicto|pablo|león|pedro)\\s+([IVX])\\b", RegexOption.IGNORE_CASE)
     private val NUMBER_REGEX = Regex("(?<![\\d.,])($NUM|\\d+\\.\\d{1,2})(?![\\d]|\\.\\d)(?:\\s+(\\p{L}+))?")
     private val VERSION_REGEX = Regex("\\b\\d+(?:\\.\\d{1,2}){2,}\\b")
     private val LONG_DIGITS_REGEX = Regex("\\d+")
@@ -44,20 +49,57 @@ object SpanishTextNormalizer {
 
     private val ABBREVIATION_RULES = listOf(
         Regex("\\bSra\\.", RegexOption.IGNORE_CASE) to "Señora",
+        Regex("\\bSrta\\.", RegexOption.IGNORE_CASE) to "Señorita",
         Regex("\\bSr\\.", RegexOption.IGNORE_CASE) to "Señor",
         Regex("\\bDra\\.", RegexOption.IGNORE_CASE) to "Doctora",
         Regex("\\bDr\\.", RegexOption.IGNORE_CASE) to "Doctor",
         Regex("\\bDña\\.", RegexOption.IGNORE_CASE) to "Doña",
+        Regex("\\bAvda\\.", RegexOption.IGNORE_CASE) to "Avenida",
+        Regex("\\bAv\\.", RegexOption.IGNORE_CASE) to "Avenida",
+        Regex("\\bC/\\s*") to "Calle ",
         Regex("\\bkm/h\\b", RegexOption.IGNORE_CASE) to "kilómetros por hora",
         Regex("\\betc\\.", RegexOption.IGNORE_CASE) to "etcétera",
         Regex("\\bp\\.\\s*ej\\.", RegexOption.IGNORE_CASE) to "por ejemplo",
+        Regex("\\bnúm\\.", RegexOption.IGNORE_CASE) to "número",
         Regex("\\bn\\.º\\s*", RegexOption.IGNORE_CASE) to "número ",
+        Regex("\\bnº\\s*", RegexOption.IGNORE_CASE) to "número ",
+        Regex("\\bcap\\.", RegexOption.IGNORE_CASE) to "capítulo",
+        Regex("\\bvol\\.", RegexOption.IGNORE_CASE) to "volumen",
+        Regex("\\bart\\.", RegexOption.IGNORE_CASE) to "artículo",
+        Regex("\\baprox\\.", RegexOption.IGNORE_CASE) to "aproximadamente",
+        Regex("\\bmáx\\.", RegexOption.IGNORE_CASE) to "máximo",
+        Regex("\\bmín\\.", RegexOption.IGNORE_CASE) to "mínimo",
         Regex("\\bUd\\.", RegexOption.IGNORE_CASE) to "usted",
         Regex("\\bUds\\.", RegexOption.IGNORE_CASE) to "ustedes",
+        Regex("\\bVd\\.", RegexOption.IGNORE_CASE) to "usted",
+        Regex("\\bVds\\.", RegexOption.IGNORE_CASE) to "ustedes",
         Regex("\\bpág\\.", RegexOption.IGNORE_CASE) to "página",
         Regex("\\bEE\\.?\\s?UU\\.?") to "Estados Unidos",
         Regex("\\ba\\.\\s?C\\.") to "antes de Cristo",
         Regex("\\bd\\.\\s?C\\.") to "después de Cristo"
+    )
+
+    private val COMPOUND_RULES = listOf(
+        Regex("\\bwi-?fi\\b", RegexOption.IGNORE_CASE) to "wifi",
+        Regex("\\be-?mail\\b", RegexOption.IGNORE_CASE) to "email",
+        Regex("\\bcheck-in\\b", RegexOption.IGNORE_CASE) to "chequin",
+        Regex("\\bhip-hop\\b", RegexOption.IGNORE_CASE) to "jipjop",
+        Regex("\\bstand-by\\b", RegexOption.IGNORE_CASE) to "estanbai",
+        Regex("\\bnew\\s+york\\b", RegexOption.IGNORE_CASE) to "nueva york"
+    )
+
+    private val ALPHANUM_MAP = mapOf(
+        "5G" to "cinco ge",
+        "4G" to "cuatro ge",
+        "3D" to "tres de",
+        "4K" to "cuatro ka",
+        "8K" to "ocho ka",
+        "CO2" to "ce o dos",
+        "H2O" to "hache dos o",
+        "MP3" to "eme pe tres",
+        "MP4" to "eme pe cuatro",
+        "iOS" to "ai o ese",
+        "macOS" to "mac o ese"
     )
 
     private val UNITS = arrayOf(
@@ -82,7 +124,17 @@ object SpanishTextNormalizer {
 
         text = URL_REGEX.replace(text, "enlace web")
         for ((pattern, replacement) in ABBREVIATION_RULES) text = pattern.replace(text, replacement)
+        for ((pattern, replacement) in COMPOUND_RULES) text = pattern.replace(text, replacement)
+        text = ALPHANUM_CODE_REGEX.replace(text) { m -> ALPHANUM_MAP[m.value] ?: m.value }
 
+        text = ISO_DATE_REGEX.replace(text) { m ->
+            val year = m.groupValues[1].toLong()
+            val month = m.groupValues[2].toInt()
+            val day = m.groupValues[3].toInt()
+            if (day in 1..31 && month in 1..12) {
+                "${if (day == 1) "uno" else numberToWords(day.toLong())} de ${MONTHS[month]} de ${numberToWords(year)}"
+            } else m.value
+        }
         text = DATE_REGEX.replace(text) { m ->
             val day = m.groupValues[1].toInt()
             val month = m.groupValues[2].toInt()
@@ -106,10 +158,19 @@ object SpanishTextNormalizer {
         text = MONEY_BEFORE_REGEX.replace(text) { m -> money(m.groupValues[2], m.groupValues[1]) }
         text = PERCENT_REGEX.replace(text) { m -> "${spokenNumber(m.groupValues[1])} por ciento" }
         text = text.replace("%", " por ciento ").replace("@", " arroba ").replace("&", " y ")
+        text = ORDINAL_ER_REGEX.replace(text) { m ->
+            when (m.groupValues[1]) {
+                "1" -> "primer"
+                "3" -> "tercer"
+                else -> m.value
+            }
+        }
         text = ORDINAL_REGEX.replace(text) { m ->
             val n = m.groupValues[1].toInt()
-            if (n in 1..10) ORDINALS[n] + (if (m.groupValues[2] == "ª") "a" else "o") else "${numberToWords(n.toLong())} "
+            if (n in 1..20) ORDINALS[n] + (if (m.groupValues[2] == "ª") "a" else "o") else "${numberToWords(n.toLong())} "
         }
+        text = MULTIPLIER_REGEX.replace(text) { m -> "${spokenNumber(m.groupValues[1])} por" }
+        text = NEGATIVE_NUM_REGEX.replace(text) { m -> "menos ${m.groupValues[1]}" }
         text = UNIT_REGEX.replace(text) { m ->
             val (singular, plural, fem) = UNIT_NAMES.getValue(m.groupValues[2].lowercase())
             if (m.groupValues[1] == "1") "${if (fem) "una" else "un"} $singular"
@@ -127,13 +188,15 @@ object SpanishTextNormalizer {
         }
         text = NUMBER_REGEX.replace(text) { m ->
             val noun = m.groupValues[2]
+            val nl = noun.lowercase()
+            val isMascA = nl in MASCULINE_A_NOUNS
             val form = when {
                 noun.isEmpty() -> Form.PLAIN
-                noun.lowercase() in NOT_NOUNS -> Form.PLAIN
-                m.groupValues[1] == "1" && noun.endsWith("a") && noun.length > 2 -> Form.FEMININE
-                m.groupValues[1] == "1" && noun.length > 2 -> Form.BEFORE_NOUN
-                noun.endsWith("as") -> Form.FEMININE
-                noun.endsWith("s") -> Form.BEFORE_NOUN
+                nl in NOT_NOUNS -> Form.PLAIN
+                m.groupValues[1] == "1" && nl.endsWith("a") && nl.length > 2 && !isMascA -> Form.FEMININE
+                m.groupValues[1] == "1" && nl.length > 2 -> Form.BEFORE_NOUN
+                nl.endsWith("as") && !isMascA -> Form.FEMININE
+                nl.endsWith("s") -> Form.BEFORE_NOUN
                 else -> Form.PLAIN
             }
             spokenNumber(m.groupValues[1], form) + (if (noun.isEmpty()) "" else " $noun")
@@ -384,11 +447,33 @@ object SpanishTextNormalizer {
         "septiembre", "octubre", "noviembre", "diciembre"
     )
     private val ORDINALS = arrayOf(
-        "", "primer", "segund", "tercer", "cuart", "quint", "sext", "séptim", "octav", "noven", "décim"
+        "", "primer", "segund", "tercer", "cuart", "quint", "sext", "séptim", "octav", "noven", "décim",
+        "undécim", "duodécim", "decimotercer", "decimocuart", "decimoquint",
+        "decimosext", "decimoséptim", "decimoctav", "decimonoven", "vigésim"
     )
-    private val NOT_NOUNS = setOf("por", "para", "con", "sin", "que", "del", "era", "fue", "está", "hasta", "contra", "es", "más", "menos", "tres", "dos", "seis", "las", "los", "pues", "además", "mas")
+    private val NOT_NOUNS = setOf(
+        "por", "para", "con", "sin", "que", "del", "era", "fue", "está", "hasta", "contra",
+        "es", "más", "menos", "tres", "dos", "seis", "las", "los", "pues", "además", "mas",
+        "de", "a", "en", "y", "o", "al", "el", "la", "e", "u"
+    )
+    private val MASCULINE_A_NOUNS = setOf(
+        "día", "días", "mapa", "mapas", "tema", "temas", "problema", "problemas",
+        "sistema", "sistemas", "programa", "programas", "planeta", "planetas",
+        "idioma", "idiomas", "clima", "climas", "poema", "poemas", "dilema", "dilemas",
+        "esquema", "esquemas", "drama", "dramas", "síntoma", "síntomas",
+        "panorama", "panoramas", "fantasma", "fantasmas", "sofá", "sofás",
+        "agua", "área", "alma", "hacha", "aula", "arma", "hambre"
+    )
     private val UNIT_NAMES: Map<String, Triple<String, String, Boolean>> = mapOf(
         "km/h" to Triple("kilómetro por hora", "kilómetros por hora", false),
+        "khz" to Triple("kilohercio", "kilohercios", false),
+        "hz" to Triple("hercio", "hercios", false),
+        "db" to Triple("decibelio", "decibelios", false),
+        "ms" to Triple("milisegundo", "milisegundos", false),
+        "seg" to Triple("segundo", "segundos", false),
+        "mah" to Triple("miliamperio hora", "miliamperios hora", false),
+        "kw" to Triple("kilovatio", "kilovatios", false),
+        "w" to Triple("vatio", "vatios", false),
         "km" to Triple("kilómetro", "kilómetros", false),
         "kg" to Triple("kilo", "kilos", false),
         "cm" to Triple("centímetro", "centímetros", false),
@@ -402,6 +487,8 @@ object SpanishTextNormalizer {
         "m2" to Triple("metro cuadrado", "metros cuadrados", false),
         "ºc" to Triple("grado", "grados", false),
         "°c" to Triple("grado", "grados", false),
+        "ºf" to Triple("grado fahrenheit", "grados fahrenheit", false),
+        "°f" to Triple("grado fahrenheit", "grados fahrenheit", false),
         "°" to Triple("grado", "grados", false),
         "m" to Triple("metro", "metros", false),
         "g" to Triple("gramo", "gramos", false),
@@ -416,7 +503,13 @@ object SpanishTextNormalizer {
         'S' to "ese", 'T' to "te", 'U' to "u", 'V' to "uve", 'W' to "uve doble", 'X' to "equis",
         'Y' to "i griega", 'Z' to "zeta"
     )
-    private val SPELLED = setOf("DNI", "IA", "URL", "USB", "ITV", "APK", "UE", "API", "IBI", "ADN", "ONG", "CEO", "AI", "UCI", "IBM")
+    private val SPELLED = setOf(
+        "DNI", "IA", "URL", "USB", "ITV", "APK", "UE", "API", "IBI", "ADN", "ONG", "CEO",
+        "AI", "UCI", "IBM", "PDF", "GPS", "HDMI", "IPC", "PIB", "IRPF",
+        "OMS", "FMI", "BOE", "BBVA", "FBI", "CPU", "GPU", "TV", "PC", "DVD", "TTS",
+        "BMW", "CNN", "BBC", "NBA", "NFL", "CIA", "SMS", "NFC", "SSD", "HDD",
+        "RGB", "LCD", "VPN", "DNS", "SSL", "TLS", "SQL", "XML", "CSS", "HTML", "PHP"
+    )
 
     private fun spellIfNeeded(acronym: String): String {
         val hasVowel = acronym.any { it in "AEIOU" }

@@ -90,8 +90,103 @@ object CastilianPhonemizer {
         }
     }
 
+    /**
+     * Adaptaciones fonéticas castellanas para extranjerismos y nombres propios extranjeros
+     * frecuentes (todas comprobadas contra los símbolos de voz.json; usa 'ɡ' IPA, nunca 'g').
+     */
+    private val PRONUNCIATION_OVERRIDES: Map<String, String> = mapOf(
+        // Tecnología, apps e Internet
+        "whatsapp" to "ɡwatsˈap",
+        "google" to "ɡˈuɣel",
+        "youtube" to "ʝutˈub",
+        "netflix" to "nˈetfliks",
+        "spotify" to "espotifˈaɪ",
+        "iphone" to "ˈaɪfon",
+        "android" to "andɾˈoɪð",
+        "bluetooth" to "blutˈuθ",
+        "wifi" to "ɡwˈifi",
+        "streaming" to "estɾˈimiŋ",
+        "podcast" to "pˈodkast",
+        "marketing" to "mˈaɾketiŋ",
+        "email" to "imˈeɪl",
+        "software" to "sˈoftweɾ",
+        "hardware" to "xˈaɾðweɾ",
+        "smartphone" to "esmˈaɾtfon",
+        "app" to "ˈap",
+        "cloud" to "klˈaʊð",
+        "startup" to "estaɾtˈap",
+        "feedback" to "fˈiðβak",
+        "ranking" to "rˈaŋkiŋ",
+        "parking" to "pˈaɾkiŋ",
+        "camping" to "kˈampiŋ",
+        "catering" to "kˈateɾiŋ",
+        "running" to "rˈaniŋ",
+        "coaching" to "kˈotʃiŋ",
+        "spoiler" to "espˈoɪleɾ",
+        "thriller" to "θɾˈileɾ",
+        "trailer" to "tɾˈeɪleɾ",
+        "flashback" to "flˈaʃβak",
+        "bestseller" to "bestsˈeleɾ",
+        "hacker" to "xˈakeɾ",
+        "gamer" to "ɡˈeɪmeɾ",
+        "selfie" to "sˈelfi",
+        "weekend" to "wikˈend",
+        "github" to "ɡitxˈab",
+        "chatgpt" to "tʃˌat xˈe pˈe tˈe",
+        "whisper" to "wˈispeɾ",
+        "twitter" to "twˈiteɾ",
+        "instagram" to "ˈinstaɣɾam",
+        "facebook" to "fˈeɪsβuk",
+        "amazon" to "ˈamaθon",
+        "apple" to "ˈapel",
+        "microsoft" to "mˈaɪkɾosoft",
+        "zoom" to "θˈum",
+        "chat" to "tʃˈat",
+        "link" to "lˈiŋk",
+        "web" to "wˈeb",
+
+        // Cultura, comida y ocio
+        "jazz" to "ʝˈas",
+        "rock" to "rˈok",
+        "show" to "ʃˈoʊ",
+        "whisky" to "wˈiski",
+        "sandwich" to "sˈandwitʃ",
+        "burger" to "bˈuɾɣeɾ",
+        "pizza" to "pˈitsa",
+        "croissant" to "kɾwasˈan",
+        "chef" to "tʃˈef",
+        "boutique" to "butˈik",
+        "ballet" to "balˈe",
+        "gourmet" to "ɡuɾmˈe",
+        "tour" to "tˈuɾ",
+        "chequin" to "tʃekˈin",
+        "jipjop" to "xipxˈop",
+        "estanbai" to "estambˈaɪ",
+
+        // Nombres propios y marcas extranjeras frecuentes
+        "hawkins" to "xˈokins",
+        "shakespeare" to "ʃˈekspiɾ",
+        "washington" to "ɡwˈaʃiŋton",
+        "hollywood" to "xˈoliwuð",
+        "cambridge" to "kˈembɾitʃ",
+        "oxford" to "ˈoksfoɾð",
+        "einstein" to "ˈaɪnstaɪn",
+        "turing" to "tˈuɾiŋ",
+        "tesla" to "tˈesla",
+        "samsung" to "sˈamsuŋ",
+        "nintendo" to "nintˈendo",
+        "playstation" to "pleɪstˈeɪʃon",
+        "volkswagen" to "folksβˈaɣen",
+        "mercedes" to "meɾθˈeðes",
+        "porsche" to "pˈoɾʃe",
+        "peugeot" to "peʊʃˈo"
+    )
+
+    val overrideCount: Int get() = PRONUNCIATION_OVERRIDES.size
+
     fun phonemizeWord(rawWord: String): String {
         val word = rawWord.lowercase(Locale("es", "ES"))
+        PRONUNCIATION_OVERRIDES[word]?.let { return it }
         lexicon[word]?.let { return it }
         return phonemizeByRules(word)
     }

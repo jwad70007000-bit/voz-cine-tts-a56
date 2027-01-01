@@ -3,10 +3,10 @@ package com.vozcine.tts.engine
 /** Ajustes de la voz que el usuario mueve en la app. */
 data class VoiceProfile(
     val mode: VoiceMode = VoiceMode.DELEITE,
-    val maturity: Float = 0.90f,        // 0 = tono original, 1 = 5 % más grave (nunca voz masculina)
+    val maturity: Float = 0.30f,        // 0 = tono original, 1 = 5 % más grave (nunca voz masculina)
     val authority: Float = 0.55f,       // firmeza: menos vaivén y más presencia
-    val cinemaSmooth: Float = 0.90f,    // suavizado sutil aterciopelado (tope -1 dB en 3,15 kHz)
-    val expressiveness: Float = 0.85f,  // expresividad dentro de la frase (diferencia entre situaciones <= 2 %)
+    val cinemaSmooth: Float = 0.80f,    // suavizado sutil aterciopelado (tope -1 dB en 3,15 kHz)
+    val expressiveness: Float = 0.85f,  // expresividad dentro de la frase (expansión de curva 25–45 %)
     val speedFactor: Float = 0.95f
 )
 
@@ -44,9 +44,20 @@ data class RenderPlan(
     val takes: Int = 1,
     val targetDbfs: Float = -19.0f,
     val focusPositions: List<Float> = emptyList(),
-    val focusPitchLift: Float = 0.042f,
-    val focusBoostDb: Float = 1.6f,
-    val minTailF0Hz: Float = 149f
+    val focusPitchLift: Float = 0.088f,
+    val focusBoostDb: Float = 2.2f,
+    val minTailF0Hz: Float = 145f,
+    // Nuevos parámetros Valeria Viva (WSOLA + TD-PSOLA)
+    val timeStretchRate: Float = 1.0f,
+    val contourExpand: Float = 0.35f,
+    val commaPositions: List<Float> = emptyList(),
+    val commaPitchLift: Float = 0.064f,
+    val isYesNoQuestion: Boolean = false,
+    val isWhQuestion: Boolean = false,
+    val isExclamation: Boolean = false,
+    val isDialogue: Boolean = false,
+    val microRhythmDepth: Float = 0.071f,
+    val wordEnergyDepthDb: Float = 1.2f
 ) {
     companion object {
         fun of(
@@ -55,7 +66,8 @@ data class RenderPlan(
             externalRate: Float = 1f,
             sentenceIndexInParagraph: Int = 0,
             sentencesInParagraph: Int = 1,
-            focusPositions: List<Float> = emptyList()
+            focusPositions: List<Float> = emptyList(),
+            phraseProsody: SituationalProsodyAnalyzer.PhraseProsody? = null
         ): RenderPlan {
             val x = profile.expressiveness.coerceIn(0f, 1.5f)
             val auth = profile.authority.coerceIn(0f, 1f)
@@ -68,6 +80,28 @@ data class RenderPlan(
             // Diferencia entre situaciones acotada a ±1 % (máximo 2 % total) en TODOS los modos
             val sitPitchShift = situation.pitchShift.coerceIn(-0.010f, 0.010f)
 
+            val pp = phraseProsody
+            val effFocus = pp?.focusPositions ?: focusPositions
+            val isQ = situation == Situation.PREGUNTA_DINAMICA || pp?.isYesNoQuestion == true || pp?.isWhQuestion == true
+            val isEx = situation == Situation.AUTORIDAD_ALERTA || pp?.isExclamation == true
+            val isYnQ = pp?.isYesNoQuestion ?: (situation == Situation.PREGUNTA_DINAMICA)
+            val isWhQ = pp?.isWhQuestion ?: false
+            val isDlg = pp?.isDialogue ?: false
+            val commas = pp?.commaPositions ?: emptyList()
+
+            // Expansión de curva F0 dentro de [0.25, 0.45] en el rango habitual de expresividad
+            val contourExpand = (0.20f + 0.18f * x).coerceIn(0.15f, 0.45f)
+
+            // Velocidad de articulación SIEMPRE natural en el motor neuronal (nunca acelerar lengthScale)
+            val natArticulationRate = 0.92f * (if (isQ) 1.01f else 1.0f)
+            // Cualquier cambio de velocidad pedido por el usuario/lector se aplica después con WSOLA
+            val requestedSpeed = (profile.speedFactor * externalRate).coerceIn(0.5f, 3.0f)
+            val timeStretchRate = if (profile.mode == VoiceMode.DELEITE) {
+                (requestedSpeed / 0.95f).coerceIn(0.5f, 3.0f)
+            } else {
+                ((requestedSpeed / 0.95f) * (1f + situation.speedShift.coerceIn(-0.08f, 0.05f))).coerceIn(0.5f, 3.0f)
+            }
+
             if (profile.mode == VoiceMode.DELEITE) {
                 // Declinación muy suave (±0,6 %): evita saltos entre frases seguidas
                 val decl = if (sentencesInParagraph > 1) {
@@ -76,28 +110,23 @@ data class RenderPlan(
                     0.012f * (0.5f - frac)
                 } else 0f
 
-                val isQ = situation == Situation.PREGUNTA_DINAMICA
-                val isEx = situation == Situation.AUTORIDAD_ALERTA
                 val sitPitch = when {
                     isQ -> 0.010f
-                    isEx -> -0.008f
+                    isEx -> 0.005f
                     else -> 0f
                 }
                 val pitch = (basePitch * (1f + decl + sitPitch)).coerceIn(0.95f, 1.04f)
-                val sitSpeed = if (isQ) 1.01f else 1.00f
-                // profile.speedFactor 0.95 * 0.932 ≈ 0.885 (articulación serena sin comerse sílabas)
-                val speed = (profile.speedFactor * 0.932f * sitSpeed * externalRate).coerceIn(0.5f, 3f)
                 val velvet = -(1.0f * smooth).coerceIn(0f, 1.0f) // tope estricto -1,0 dB
                 return RenderPlan(
-                    lengthScale = pitch / speed,
-                    noiseScale = (0.58f - 0.02f * (auth - 0.5f)).coerceIn(0.45f, 0.65f),
-                    noiseW = (0.48f + 0.04f * (0.5f - auth)).coerceIn(0.45f, 0.60f),
+                    lengthScale = (pitch / natArticulationRate).coerceIn(0.98f, 1.15f),
+                    noiseScale = (0.45f - 0.02f * (auth - 0.5f)).coerceIn(0.38f, 0.52f),
+                    noiseW = (0.35f + 0.03f * (0.5f - auth)).coerceIn(0.28f, 0.44f),
                     pitch = pitch,
-                    warmthDb = (1.5f + 0.8f * smooth).coerceIn(0f, 3.0f),
-                    presenceDb = if (isEx) 0.3f else 0f,
+                    warmthDb = (1.4f + 0.75f * smooth).coerceIn(0f, 3.0f),
+                    presenceDb = if (isEx) 0.4f else 0.1f,
                     gainDb = if (isEx) 0.4f else 0f,
-                    endPitchShift = if (isQ) 0.042f else 0f,
-                    ambienceMix = 0f, // sin eco en ningún modo
+                    endPitchShift = 0f, // gestionado por TD-PSOLA con subida real de pregunta
+                    ambienceMix = 0f,   // sin eco en ningún modo
                     velvetCutDb = velvet,
                     mudCutDb = -2.4f,
                     highPassHz = 90f,
@@ -110,25 +139,33 @@ data class RenderPlan(
                     padMs = 60,
                     takes = 4,
                     targetDbfs = -19.0f,
-                    focusPositions = focusPositions,
-                    focusPitchLift = (0.042f * (0.6f + 0.4f * x)).coerceIn(0.015f, 0.055f),
-                    focusBoostDb = (1.6f * (0.6f + 0.4f * x)).coerceIn(0.5f, 2.2f),
-                    minTailF0Hz = 149f
+                    focusPositions = effFocus,
+                    focusPitchLift = (0.060f + 0.080f * contourExpand).coerceIn(0.050f, 0.110f),
+                    focusBoostDb = (1.6f + 1.8f * contourExpand).coerceIn(1.5f, 2.6f),
+                    minTailF0Hz = 145f,
+                    timeStretchRate = timeStretchRate,
+                    contourExpand = contourExpand,
+                    commaPositions = commas,
+                    commaPitchLift = (0.045f + 0.055f * contourExpand).coerceIn(0.040f, 0.080f),
+                    isYesNoQuestion = isYnQ,
+                    isWhQuestion = isWhQ,
+                    isExclamation = isEx,
+                    isDialogue = isDlg,
+                    microRhythmDepth = (0.05f + 0.06f * contourExpand).coerceIn(0.04f, 0.09f),
+                    wordEnergyDepthDb = (0.9f + 0.9f * contourExpand).coerceIn(0.7f, 1.5f)
                 )
             }
 
             val pitch = (basePitch * (1f + sitPitchShift)).coerceIn(0.95f, 1.04f)
-            val speed = (profile.speedFactor * (1f + situation.speedShift.coerceIn(-0.08f, 0.05f)) * externalRate).coerceIn(0.5f, 3f)
-            val isQ = situation == Situation.PREGUNTA_DINAMICA
             return RenderPlan(
-                lengthScale = pitch / speed,
-                noiseScale = (0.58f + situation.livelinessShift.coerceIn(-0.06f, 0.06f) - 0.04f * (auth - 0.5f)).coerceIn(0.45f, 0.65f),
-                noiseW = (0.50f + situation.livelinessShift.coerceIn(-0.05f, 0.05f) - 0.04f * (auth - 0.5f)).coerceIn(0.45f, 0.60f),
+                lengthScale = (pitch / natArticulationRate).coerceIn(0.98f, 1.15f),
+                noiseScale = (0.45f + situation.livelinessShift.coerceIn(-0.04f, 0.04f) - 0.03f * (auth - 0.5f)).coerceIn(0.38f, 0.52f),
+                noiseW = (0.35f + situation.livelinessShift.coerceIn(-0.04f, 0.04f) - 0.03f * (auth - 0.5f)).coerceIn(0.28f, 0.44f),
                 pitch = pitch,
-                warmthDb = (1.6f + 1.0f * smooth + situation.warmthDeltaDb.coerceIn(-0.5f, 0.8f)).coerceIn(0f, 3.5f),
-                presenceDb = (1.2f * auth + situation.presenceDeltaDb.coerceIn(-1.0f, 1.2f)).coerceIn(-1.0f, 2.5f),
+                warmthDb = (1.4f + 0.9f * smooth + situation.warmthDeltaDb.coerceIn(-0.5f, 0.8f)).coerceIn(0f, 3.5f),
+                presenceDb = (1.0f * auth + situation.presenceDeltaDb.coerceIn(-1.0f, 1.2f)).coerceIn(-1.0f, 2.5f),
                 gainDb = situation.gainDb.coerceIn(-0.6f, 0.6f),
-                endPitchShift = if (isQ) 0.042f else 0f,
+                endPitchShift = 0f,
                 ambienceMix = 0f, // sin eco en ningún modo
                 velvetCutDb = -(0.9f * smooth).coerceIn(0f, 1.0f),
                 mudCutDb = -2.4f,
@@ -142,10 +179,20 @@ data class RenderPlan(
                 padMs = 60,
                 takes = 1,
                 targetDbfs = -19.0f,
-                focusPositions = focusPositions,
-                focusPitchLift = (0.036f * (0.6f + 0.4f * x)).coerceIn(0.015f, 0.050f),
-                focusBoostDb = (1.4f * (0.6f + 0.4f * x)).coerceIn(0.5f, 2.0f),
-                minTailF0Hz = 149f
+                focusPositions = effFocus,
+                focusPitchLift = (0.055f + 0.075f * contourExpand).coerceIn(0.045f, 0.105f),
+                focusBoostDb = (1.5f + 1.6f * contourExpand).coerceIn(1.4f, 2.5f),
+                minTailF0Hz = 145f,
+                timeStretchRate = timeStretchRate,
+                contourExpand = contourExpand,
+                commaPositions = commas,
+                commaPitchLift = (0.040f + 0.050f * contourExpand).coerceIn(0.035f, 0.075f),
+                isYesNoQuestion = isYnQ,
+                isWhQuestion = isWhQ,
+                isExclamation = isEx,
+                isDialogue = isDlg,
+                microRhythmDepth = (0.045f + 0.055f * contourExpand).coerceIn(0.035f, 0.085f),
+                wordEnergyDepthDb = (0.8f + 0.8f * contourExpand).coerceIn(0.6f, 1.4f)
             )
         }
     }

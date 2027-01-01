@@ -83,4 +83,22 @@ class SituationalProsodyAnalyzerTest {
         assertTrue("All focus positions must lie in 0.15..0.80: $positions", positions.all { it in 0.15f..0.80f })
         assertTrue("Positions must be spaced apart", positions.size < 2 || positions[1] - positions[0] >= 0.30f)
     }
+
+    @Test
+    fun analyzesPhraseProsodyMarkers() {
+        val yn = SituationalProsodyAnalyzer.analyzePhrase("¿Has cerrado bien la ventana?")
+        assertTrue(yn.isYesNoQuestion)
+        assertTrue(!yn.isWhQuestion)
+
+        val wh = SituationalProsodyAnalyzer.analyzePhrase("¿Dónde guardaste los billetes?")
+        assertTrue(wh.isWhQuestion)
+        assertTrue(!wh.isYesNoQuestion)
+
+        val dlg = SituationalProsodyAnalyzer.analyzePhrase("—Mira, tengo libros, mapas y llaves.")
+        assertTrue(dlg.isDialogue)
+        assertTrue("Expected enumeration commas: ${dlg.commaPositions}", dlg.commaPositions.size >= 2)
+
+        val ex = SituationalProsodyAnalyzer.analyzePhrase("¡Qué espectáculo tan impresionante!")
+        assertTrue(ex.isExclamation)
+    }
 }

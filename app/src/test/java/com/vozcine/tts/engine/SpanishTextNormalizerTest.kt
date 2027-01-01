@@ -81,4 +81,18 @@ class SpanishTextNormalizerTest {
         assertEquals(1, chunks[1].sentenceIndexInParagraph)
         assertEquals(SpanishTextNormalizer.BreakType.PARAGRAPH, chunks[1].breakAfter)
     }
+
+    @Test
+    fun normalizesMasculineANounsDatesNegativesMultipliersAndCodes() {
+        says("Queda 1 día.", "Queda un día.")
+        says("Pasaron 21 días y 200 días.", "Pasaron veintiún días y doscientos días.")
+        says("El 2027-03-15.", "El quince de marzo de dos mil veintisiete.")
+        says("Estamos a -5 °C.", "Estamos a menos cinco grados.")
+        says("Velocidad 1,5x o 2x.", "Velocidad uno coma cinco por o dos por.")
+        says("Red 5G y vídeo 4K.", "Red cinco ge y vídeo cuatro ka.")
+        says("Ganó el 1.er premio en la 12.ª edición.", "Ganó el primer premio en la duodécima edición.")
+        says("Av. de la Paz, aprox. 140 Hz.", "Avenida de la Paz, aproximadamente ciento cuarenta hercios.")
+        says("EEUU y Carlos V.", "Estados Unidos y Carlos cinco.")
+        says("Con Wi-Fi y e-mail.", "Con wifi y email.")
+    }
 }

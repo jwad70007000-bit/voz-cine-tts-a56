@@ -11,7 +11,6 @@ object PiperInput {
         add(start); add(pad)
         var letters = 0
         for (c in phonemes) {
-            if (c == 'ˌ') continue
             val id = ids[c] ?: continue
             add(id); add(pad)
             if (c.isLetter()) letters++

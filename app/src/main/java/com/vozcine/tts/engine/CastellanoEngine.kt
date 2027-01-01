@@ -105,7 +105,7 @@ class CastellanoEngine(private val context: Context) {
         val input = PiperInput.encode(phonemes, ids)
             ?: return SynthesisOutput(ByteArray(0), 0, 0f, 0L)
         val phonemeCount = phonemes.count { !it.isWhitespace() && it !in ",.;:!?…" }
-        val focusPositions = SituationalProsodyAnalyzer.findFocusPositions(text)
+        val phraseProsody = SituationalProsodyAnalyzer.analyzePhrase(text)
 
         return lock.withLock {
             if (isCancelled()) return@withLock null
@@ -118,10 +118,12 @@ class CastellanoEngine(private val context: Context) {
                 externalRate = externalRateMultiplier,
                 sentenceIndexInParagraph = sentenceIndexInParagraph,
                 sentencesInParagraph = sentencesInParagraph,
-                focusPositions = focusPositions
+                focusPositions = phraseProsody.focusPositions,
+                phraseProsody = phraseProsody
             )
+            // El tono externo va a TD-PSOLA y la velocidad externa a WSOLA; lengthScale permanece natural
             val p = (base.pitch * externalPitchMultiplier).coerceIn(0.6f, 1.6f)
-            val plan = base.copy(pitch = p, lengthScale = base.lengthScale * p / base.pitch)
+            val plan = base.copy(pitch = p)
 
             val opened = ArrayList<OnnxTensor>(4)
             fun track(t: OnnxTensor): OnnxTensor = t.also { opened.add(it) }
