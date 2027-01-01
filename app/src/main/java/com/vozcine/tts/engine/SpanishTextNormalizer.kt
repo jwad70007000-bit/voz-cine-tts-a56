@@ -21,12 +21,25 @@ object SpanishTextNormalizer {
             "\\x{1F1E6}-\\x{1F1FF}]"
     )
 
-    private val TIME_REGEX = Regex("\\b([01]?\\d|2[0-3]):([0-5]\\d)\\b")
-    private val EURO_AFTER_REGEX = Regex("(\\d+(?:[.,]\\d{1,2})?)\\s*€")
-    private val EURO_BEFORE_REGEX = Regex("€\\s*(\\d+(?:[.,]\\d{1,2})?)")
-    private val PERCENT_REGEX = Regex("(\\d+(?:[.,]\\d+)?)\\s*%")
-    private val DECIMAL_REGEX = Regex("\\b(\\d+),(\\d+)\\b")
-    private val INTEGER_REGEX = Regex("\\b\\d{1,9}\\b")
+    /** Un número escrito: 1.500, 12,50, 968, 3.05 */
+    private const val NUM = "(?:\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,\\d+)?"
+
+    private val URL_REGEX = Regex("(?:https?://|www\\.)\\S+", RegexOption.IGNORE_CASE)
+    private val DATE_REGEX = Regex("\\b([0-3]?\\d)[/-]([01]?\\d)[/-](\\d{4})\\b")
+    private val TIME_REGEX = Regex("\\b([01]?\\d|2[0-3]):([0-5]\\d)(?::[0-5]\\d)?\\s*(?:h\\b|hrs?\\b)?")
+    private val PHONE_REGEX = Regex("(?<![\\d.,])([6789]\\d{2})[ .-]?(\\d{3})[ .-]?(\\d{3})(?![\\d.,]*\\d)")
+    private val MONEY_AFTER_REGEX = Regex("($NUM|\\d+\\.\\d{1,2})\\s*(€|euros?\\b|\\$|dólares\\b|£|libras\\b)", RegexOption.IGNORE_CASE)
+    private val MONEY_BEFORE_REGEX = Regex("(€|\\$|£)\\s*($NUM|\\d+\\.\\d{1,2})")
+    private val PERCENT_REGEX = Regex("($NUM|\\d+\\.\\d+)\\s*%")
+    private val ORDINAL_REGEX = Regex("\\b(\\d{1,2})\\s*\\.?\\s*([ºª])")
+    private val UNIT_REGEX = Regex("(?<![\\d.,])($NUM|\\d+\\.\\d+)\\s*(km/h|km|kg|cm|mm|ml|mg|gb|mb|tb|m²|m2|ºc|°c|°|m|g|l|h|min)(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+    private val ROMAN_REGEX = Regex("\\b(?=[IVXLC]{2,}\\b)(X{0,3}(?:IX|IV|V?I{0,3})|XL|L?X{0,3}(?:IX|IV|V?I{0,3}))\\b")
+    private val ROMAN_ONE_LETTER_REGEX = Regex("\\b(siglo|capítulo|tomo|acto|volumen)\\s+([IVX])\\b", RegexOption.IGNORE_CASE)
+    private val NUMBER_REGEX = Regex("(?<![\\d.,])($NUM|\\d+\\.\\d{1,2})(?![\\d]|\\.\\d)(?:\\s+(\\p{L}+))?")
+    private val VERSION_REGEX = Regex("\\b\\d+(?:\\.\\d{1,2}){2,}\\b")
+    private val LONG_DIGITS_REGEX = Regex("\\d+")
+    private val ACRONYM_REGEX = Regex("\\b[A-ZÑ]{2,6}\\b")
+
     private val SENTENCE_SPLIT_REGEX = Regex("(?<=[.!?…;])\\s+")
 
     private val ABBREVIATION_RULES = listOf(
@@ -41,7 +54,10 @@ object SpanishTextNormalizer {
         Regex("\\bn\\.º\\s*", RegexOption.IGNORE_CASE) to "número ",
         Regex("\\bUd\\.", RegexOption.IGNORE_CASE) to "usted",
         Regex("\\bUds\\.", RegexOption.IGNORE_CASE) to "ustedes",
-        Regex("\\bh\\b") to "horas"
+        Regex("\\bpág\\.", RegexOption.IGNORE_CASE) to "página",
+        Regex("\\bEE\\.?\\s?UU\\.?") to "Estados Unidos",
+        Regex("\\ba\\.\\s?C\\.") to "antes de Cristo",
+        Regex("\\bd\\.\\s?C\\.") to "después de Cristo"
     )
 
     private val UNITS = arrayOf(
@@ -64,41 +80,67 @@ object SpanishTextNormalizer {
     fun normalizeForSpanish(rawText: String): String {
         var text = rawText.replace(EMOJI_AND_CONTROL_REGEX, " ")
 
-        // Currency (€) -> natural Castilian words
-        text = EURO_AFTER_REGEX.replace(text) { m -> formatEuro(m.groupValues[1]) }
-        text = EURO_BEFORE_REGEX.replace(text) { m -> formatEuro(m.groupValues[1]) }
+        text = URL_REGEX.replace(text, "enlace web")
+        for ((pattern, replacement) in ABBREVIATION_RULES) text = pattern.replace(text, replacement)
 
-        // Percent & at symbol
-        text = PERCENT_REGEX.replace(text) { m -> "${formatNumberToken(m.groupValues[1])} por ciento" }
-        text = text.replace("%", " por ciento ")
-        text = text.replace("@", " arroba ")
-
-        // Times (e.g. 14:30 -> catorce y treinta, 09:00 -> nueve en punto)
+        text = DATE_REGEX.replace(text) { m ->
+            val day = m.groupValues[1].toInt()
+            val month = m.groupValues[2].toInt()
+            if (day in 1..31 && month in 1..12) {
+                "${if (day == 1) "uno" else numberToWords(day.toLong())} de ${MONTHS[month]} de ${numberToWords(m.groupValues[3].toLong())}"
+            } else m.value
+        }
         text = TIME_REGEX.replace(text) { m ->
             val hour = m.groupValues[1].toInt()
             val minute = m.groupValues[2].toInt()
-            val hWords = if (hour == 1) "una" else numberToWords(hour.toLong())
-            if (minute == 0) "$hWords en punto" else "$hWords y ${numberToWords(minute.toLong())}"
+            val h = feminine(numberToWords(hour.toLong()))
+            val tail = if (m.value.last().isWhitespace()) " " else ""
+            (if (minute == 0) "$h en punto" else "$h y ${numberToWords(minute.toLong())}") + tail
         }
-
-        // Common Castilian abbreviations (before expanding remaining numbers so "120 km/h" stays clean)
-        for ((pattern, replacement) in ABBREVIATION_RULES) {
-            if (pattern.pattern == "\\bh\\b") {
-                text = Regex("(\\d)\\s*h\\b").replace(text) { m -> "${m.groupValues[1]} horas" }
-            } else {
-                text = pattern.replace(text, replacement)
+        text = PHONE_REGEX.replace(text) { m ->
+            m.groupValues.drop(1).joinToString(", ") { g ->
+                if (g.startsWith("0")) g.map { UNITS[it - '0'] }.joinToString(" ") else numberToWords(g.toLong())
             }
         }
-
-        // Decimals (e.g. 3,14 -> tres coma catorce)
-        text = DECIMAL_REGEX.replace(text) { m ->
-            "${numberToWords(m.groupValues[1].toLong())} coma ${numberToWords(m.groupValues[2].toLong())}"
+        text = MONEY_AFTER_REGEX.replace(text) { m -> money(m.groupValues[1], m.groupValues[2]) }
+        text = MONEY_BEFORE_REGEX.replace(text) { m -> money(m.groupValues[2], m.groupValues[1]) }
+        text = PERCENT_REGEX.replace(text) { m -> "${spokenNumber(m.groupValues[1])} por ciento" }
+        text = text.replace("%", " por ciento ").replace("@", " arroba ").replace("&", " y ")
+        text = ORDINAL_REGEX.replace(text) { m ->
+            val n = m.groupValues[1].toInt()
+            if (n in 1..10) ORDINALS[n] + (if (m.groupValues[2] == "ª") "a" else "o") else "${numberToWords(n.toLong())} "
         }
-
-        // Cardinal integers (0 .. 999,999,999)
-        text = INTEGER_REGEX.replace(text) { m ->
-            m.value.toLongOrNull()?.let { numberToWords(it) } ?: m.value
+        text = UNIT_REGEX.replace(text) { m ->
+            val (singular, plural, fem) = UNIT_NAMES.getValue(m.groupValues[2].lowercase())
+            if (m.groupValues[1] == "1") "${if (fem) "una" else "un"} $singular"
+            else "${spokenNumber(m.groupValues[1], if (fem) Form.FEMININE else Form.BEFORE_NOUN)} $plural"
         }
+        text = ROMAN_ONE_LETTER_REGEX.replace(text) { m ->
+            "${m.groupValues[1]} ${numberToWords(romanToInt(m.groupValues[2]).toLong())}"
+        }
+        text = ROMAN_REGEX.replace(text) { m ->
+            val n = romanToInt(m.value)
+            if (n in 2..39) numberToWords(n.toLong()) else m.value
+        }
+        text = VERSION_REGEX.replace(text) { m ->
+            m.value.split('.').joinToString(" punto ") { numberToWords(it.toLong()) }
+        }
+        text = NUMBER_REGEX.replace(text) { m ->
+            val noun = m.groupValues[2]
+            val form = when {
+                noun.isEmpty() -> Form.PLAIN
+                noun.lowercase() in NOT_NOUNS -> Form.PLAIN
+                m.groupValues[1] == "1" && noun.endsWith("a") && noun.length > 2 -> Form.FEMININE
+                m.groupValues[1] == "1" && noun.length > 2 -> Form.BEFORE_NOUN
+                noun.endsWith("as") -> Form.FEMININE
+                noun.endsWith("s") -> Form.BEFORE_NOUN
+                else -> Form.PLAIN
+            }
+            spokenNumber(m.groupValues[1], form) + (if (noun.isEmpty()) "" else " $noun")
+        }
+        // Lo que quede con cifras (códigos, números enormes) se lee cifra a cifra
+        text = LONG_DIGITS_REGEX.replace(text) { m -> " " + m.value.map { UNITS[it - '0'] }.joinToString(" ") + " " }
+        text = ACRONYM_REGEX.replace(text) { m -> spellIfNeeded(m.value) }
 
         // Clean punctuation / quotes
         text = text
@@ -115,6 +157,10 @@ object SpanishTextNormalizer {
             .replace(']', ' ')
             .replace('|', ' ')
             .replace('#', ' ')
+            .replace('*', ' ')
+            .replace('/', ' ')
+            .replace('•', ' ')
+            .replace('+', ' ')
             .replace('→', ' ')
             .replace('←', ' ')
             .replace(Regex("[♥☆♡©\\\\]"), "")
@@ -179,8 +225,8 @@ object SpanishTextNormalizer {
     }
 
     /**
-     * Splits long text into natural sentence chunks (<= maxLen chars) so Kokoro phoneme sequences
-     * stay well below the 510-token limit and each sentence gets its own situational expressiveness.
+     * Splits long text into natural sentence chunks (<= maxLen chars) so the first audio
+     * arrives quickly and each sentence gets its own situational expressiveness.
      */
     fun splitIntoChunks(rawText: String, maxLen: Int = 200): List<String> {
         val normalized = normalizeForSpanish(rawText)
@@ -229,32 +275,108 @@ object SpanishTextNormalizer {
         return result
     }
 
-    private fun formatNumberToken(raw: String): String {
-        val clean = raw.replace('.', ',')
-        return if (clean.contains(',')) {
-            val parts = clean.split(',', limit = 2)
-            "${numberToWords(parts[0].toLong())} coma ${numberToWords(parts[1].toLong())}"
-        } else {
-            clean.toLongOrNull()?.let { numberToWords(it) } ?: raw
-        }
+    private enum class Form { PLAIN, BEFORE_NOUN, FEMININE }
+
+    private val MONTHS = arrayOf(
+        "", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+        "septiembre", "octubre", "noviembre", "diciembre"
+    )
+    private val ORDINALS = arrayOf(
+        "", "primer", "segund", "tercer", "cuart", "quint", "sext", "séptim", "octav", "noven", "décim"
+    )
+    private val NOT_NOUNS = setOf("por", "para", "con", "sin", "que", "del", "era", "fue", "está", "hasta", "contra", "es", "más", "menos", "tres", "dos", "seis", "las", "los", "pues", "además", "mas")
+    private val UNIT_NAMES: Map<String, Triple<String, String, Boolean>> = mapOf(
+        "km/h" to Triple("kilómetro por hora", "kilómetros por hora", false),
+        "km" to Triple("kilómetro", "kilómetros", false),
+        "kg" to Triple("kilo", "kilos", false),
+        "cm" to Triple("centímetro", "centímetros", false),
+        "mm" to Triple("milímetro", "milímetros", false),
+        "ml" to Triple("mililitro", "mililitros", false),
+        "mg" to Triple("miligramo", "miligramos", false),
+        "gb" to Triple("giga", "gigas", false),
+        "mb" to Triple("mega", "megas", false),
+        "tb" to Triple("tera", "teras", false),
+        "m²" to Triple("metro cuadrado", "metros cuadrados", false),
+        "m2" to Triple("metro cuadrado", "metros cuadrados", false),
+        "ºc" to Triple("grado", "grados", false),
+        "°c" to Triple("grado", "grados", false),
+        "°" to Triple("grado", "grados", false),
+        "m" to Triple("metro", "metros", false),
+        "g" to Triple("gramo", "gramos", false),
+        "l" to Triple("litro", "litros", false),
+        "h" to Triple("hora", "horas", true),
+        "min" to Triple("minuto", "minutos", false)
+    )
+    private val LETTER_NAMES = mapOf(
+        'A' to "a", 'B' to "be", 'C' to "ce", 'D' to "de", 'E' to "e", 'F' to "efe", 'G' to "ge",
+        'H' to "hache", 'I' to "i", 'J' to "jota", 'K' to "ka", 'L' to "ele", 'M' to "eme",
+        'N' to "ene", 'Ñ' to "eñe", 'O' to "o", 'P' to "pe", 'Q' to "cu", 'R' to "erre",
+        'S' to "ese", 'T' to "te", 'U' to "u", 'V' to "uve", 'W' to "uve doble", 'X' to "equis",
+        'Y' to "i griega", 'Z' to "zeta"
+    )
+    private val SPELLED = setOf("DNI", "IA", "URL", "USB", "ITV", "APK", "UE", "API", "IBI", "ADN", "ONG", "CEO", "AI", "UCI", "IBM")
+
+    private fun spellIfNeeded(acronym: String): String {
+        val hasVowel = acronym.any { it in "AEIOU" }
+        return if (acronym in SPELLED || !hasVowel) {
+            acronym.map { LETTER_NAMES[it] ?: it.toString() }.joinToString(" ")
+        } else acronym
     }
 
-    private fun formatEuro(rawAmount: String): String {
-        val normalized = rawAmount.replace('.', ',')
-        return if (normalized.contains(',')) {
-            val parts = normalized.split(',', limit = 2)
-            val euros = parts[0].toLongOrNull() ?: 0L
-            val centsRaw = parts[1].let { if (it.length == 1) "${it}0" else it }
-            val cents = centsRaw.toLongOrNull() ?: 0L
-            val euroWord = if (euros == 1L) "un euro" else "${numberToWords(euros)} euros"
-            if (cents == 0L) {
-                euroWord
-            } else {
-                "${numberToWords(euros)} con ${numberToWords(cents)} euros"
-            }
-        } else {
-            val euros = normalized.toLongOrNull() ?: 0L
-            if (euros == 1L) "un euro" else "${numberToWords(euros)} euros"
+    private fun romanToInt(roman: String): Int {
+        val value = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100)
+        var total = 0
+        val r = roman.uppercase()
+        for (i in r.indices) {
+            val v = value[r[i]] ?: return 0
+            total += if (i + 1 < r.length && v < (value[r[i + 1]] ?: 0)) -v else v
         }
+        return total
+    }
+
+    private fun feminine(words: String): String = words
+        .replace(Regex("veintiuno$"), "veintiuna")
+        .replace(Regex("\\buno$"), "una")
+        .replace("cientos", "cientas")
+        .replace("quinientos", "quinientas")
+
+    /** «1.500» -> mil quinientos; «3,05» -> tres coma cero cinco; «21» + euros -> veintiún. */
+    private fun spokenNumber(raw: String, form: Form = Form.PLAIN): String {
+        val thousands = Regex("\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?").matches(raw)
+        val clean = if (thousands) raw.replace(".", "") else raw.replace('.', ',')
+        val whole = clean.substringBefore(',').toLongOrNull()
+        if (whole == null || whole > 999_999_999L) return raw.filter { it.isDigit() }.map { UNITS[it - '0'] }.joinToString(" ")
+        val decimals = clean.substringAfter(',', "")
+        if (decimals.isEmpty()) {
+            return when (form) {
+                Form.PLAIN -> numberToWords(whole)
+                Form.BEFORE_NOUN -> numberToWords(whole, apocopate = true)
+                Form.FEMININE -> feminine(numberToWords(whole))
+            }
+        }
+        val zeros = decimals.takeWhile { it == '0' }.length
+        val rest = decimals.drop(zeros).take(6)
+        val tail = List(zeros) { "cero" } + (if (rest.isEmpty()) emptyList() else listOf(numberToWords(rest.toLong())))
+        return "${numberToWords(whole)} coma ${tail.joinToString(" ")}"
+    }
+
+    private fun money(raw: String, symbol: String): String {
+        val thousands = Regex("\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?").matches(raw)
+        val clean = if (thousands) raw.replace(".", "") else raw.replace('.', ',')
+        val whole = clean.substringBefore(',').toLongOrNull() ?: return raw
+        val centsRaw = clean.substringAfter(',', "")
+        val cents = if (centsRaw.isEmpty()) 0L else centsRaw.padEnd(2, '0').take(2).toLong()
+        val pounds = symbol == "£" || symbol.startsWith("libra", ignoreCase = true)
+        val name = when {
+            pounds -> if (whole == 1L) "libra" else "libras"
+            symbol == "$" || symbol.startsWith("dólar", ignoreCase = true) -> if (whole == 1L) "dólar" else "dólares"
+            else -> if (whole == 1L) "euro" else "euros"
+        }
+        val amount = when {
+            pounds -> feminine(numberToWords(whole))
+            else -> numberToWords(whole, apocopate = true)
+        }
+        val of = if (whole >= 1_000_000L && whole % 1_000_000L == 0L) " de" else ""
+        return "$amount$of $name" + (if (cents == 0L) "" else " con ${numberToWords(cents)}")
     }
 }

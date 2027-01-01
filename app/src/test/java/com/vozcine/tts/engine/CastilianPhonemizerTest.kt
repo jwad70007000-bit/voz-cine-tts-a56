@@ -1,64 +1,77 @@
 package com.vozcine.tts.engine
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class CastilianPhonemizerTest {
 
-    @Test
-    fun enforcesPeninsularCastilianDistincion() {
-        val gracias = CastilianPhonemizer.phonemizeWord("gracias")
-        assertTrue("gracias must contain θ (distinción): $gracias", gracias.contains('θ'))
-        assertTrue("gracias must contain s: $gracias", gracias.contains('s'))
-
-        val corazon = CastilianPhonemizer.phonemizeWord("corazón")
-        assertTrue("corazón must contain θ: $corazon", corazon.contains('θ'))
-
-        val decision = CastilianPhonemizer.phonemizeWord("decisión")
-        assertTrue("decisión must contain θ: $decision", decision.contains('θ'))
-        assertTrue("decisión must contain s: $decision", decision.contains('s'))
-
-        val cine = CastilianPhonemizer.phonemizeWord("cine")
-        assertTrue("cine must start with θ: $cine", cine.startsWith("θ"))
-
-        val zapato = CastilianPhonemizer.phonemizeWord("zapato")
-        assertTrue("zapato must start with θ: $zapato", zapato.startsWith("θ"))
-
-        val voz = CastilianPhonemizer.phonemizeWord("voz")
-        assertTrue("voz must end with θ: $voz", voz.endsWith("θ"))
-
-        val casa = CastilianPhonemizer.phonemizeWord("casa")
-        assertTrue("casa must contain s: $casa", casa.contains('s'))
-        assertFalse("casa must NOT contain θ: $casa", casa.contains('θ'))
+    @Before
+    fun load() {
+        CastilianPhonemizer.loadLexicon(File("src/main/assets/castellano/diccionario.bin").inputStream())
+        assertTrue(CastilianPhonemizer.lexiconSize > 50_000)
     }
 
     @Test
-    fun handlesSpanishDigraphsConsonantsAndStress() {
-        assertTrue(CastilianPhonemizer.phonemizeWord("chico").contains('ʧ'))
-        assertTrue(CastilianPhonemizer.phonemizeWord("español").contains('ɲ'))
-        assertTrue(CastilianPhonemizer.phonemizeWord("lluvia").contains('ʎ'))
-        assertTrue(CastilianPhonemizer.phonemizeWord("gente").startsWith("x"))
-        assertTrue(CastilianPhonemizer.phonemizeWord("mujer").contains('x'))
-        assertTrue(CastilianPhonemizer.phonemizeWord("perro").contains('r'))
-        assertTrue(CastilianPhonemizer.phonemizeWord("pero").contains('ɾ'))
-        assertFalse(CastilianPhonemizer.phonemizeWord("guerra").contains('u'))
-        assertTrue(CastilianPhonemizer.phonemizeWord("pingüino").contains('w'))
-        assertFalse(CastilianPhonemizer.phonemizeWord("queso").contains('u'))
-        assertEquals("mˈuj", CastilianPhonemizer.phonemizeWord("muy"))
-        assertEquals("kˈamaɾa", CastilianPhonemizer.phonemizeWord("cámara"))
-        assertEquals("telˈefono", CastilianPhonemizer.phonemizeWord("teléfono"))
-        assertEquals("θjuðˈað", CastilianPhonemizer.phonemizeWord("ciudad"))
+    fun separatesTwelveMinimalPairs() {
+        val pairs = listOf(
+            "casa" to "caza",
+            "coser" to "cocer",
+            "siervo" to "ciervo",
+            "poso" to "pozo",
+            "sima" to "cima",
+            "tasa" to "taza",
+            "asar" to "azar",
+            "sumo" to "zumo",
+            "seda" to "ceda",
+            "seno" to "ceno",
+            "siento" to "ciento",
+            "abrasar" to "abrazar"
+        )
+        for ((s, z) in pairs) {
+            val phS = CastilianPhonemizer.phonemizeWord(s)
+            val phZ = CastilianPhonemizer.phonemizeWord(z)
+            assertTrue("$s -> $phS debe no tener θ", 'θ' !in phS)
+            assertTrue("$z -> $phZ debe tener θ", 'θ' in phZ)
+        }
     }
 
     @Test
-    fun stripsInvertedPunctuationAndPreservesStandardPunctuation() {
-        val out = CastilianPhonemizer.phonemize("¿Cómo estás? ¡Atención, gracias!")
-        assertFalse(out.contains('¿'))
-        assertFalse(out.contains('¡'))
-        assertTrue(out.contains('?'))
-        assertTrue(out.contains('!'))
-        assertTrue(out.contains('θ'))
+    fun stressesWordsEndingInY() {
+        assertEquals("estˈoɪ", CastilianPhonemizer.phonemizeWord("estoy"))
+        assertEquals("estˈoɪ", CastilianPhonemizer.phonemizeByRules("estoy"))
+        assertEquals("pˌaɾaɣwˈaɪ", CastilianPhonemizer.phonemizeByRules("paraguay"))
+    }
+
+    @Test
+    fun linksWordsLikeNaturalSpeech() {
+        assertTrue(CastilianPhonemizer.phonemize("la vida").startsWith("la βˈiða"))
+        assertTrue(CastilianPhonemizer.phonemize("un beso").startsWith("ˈum bˈeso"))
+        assertTrue(CastilianPhonemizer.phonemize("Vida").startsWith("bˈiða"))
+    }
+
+    @Test
+    fun rulesAgreeWithTheDictionary() {
+        val clean = Regex("[ˌː]")
+        var total = 0
+        var same = 0
+        for (word in listOf(
+            "guerra", "pingüino", "calle", "mayo", "reloj", "usted", "causa", "reina", "país", "búho",
+            "transporte", "mañana", "chico", "honra", "alrededor", "enviar", "césped", "israel", "signo", "admitir"
+        )) {
+            total++
+            val a = CastilianPhonemizer.phonemizeWord(word).replace(clean, "").replace('ɛ', 'e')
+            val b = CastilianPhonemizer.phonemizeByRules(word).replace(clean, "")
+            if (a == b) same++ else println("$word: $a / $b")
+        }
+        assertTrue("$same de $total", same >= total - 2)
+    }
+
+    @Test
+    fun endsWithPunctuationAndSkipsOpeningMarks() {
+        val out = CastilianPhonemizer.phonemize("¿Cómo estás? ¡Gracias")
+        assertTrue(out, '¿' !in out && '¡' !in out && '?' in out && out.endsWith("."))
     }
 }

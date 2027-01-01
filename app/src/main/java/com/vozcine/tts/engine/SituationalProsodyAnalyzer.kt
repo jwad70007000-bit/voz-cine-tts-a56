@@ -2,31 +2,82 @@ package com.vozcine.tts.engine
 
 import java.util.Locale
 
-enum class Situation(val displayName: String, val delta: VoiceBlendDelta, val speedMultiplier: Float) {
+/**
+ * Cómo cambia la voz en cada situación, siempre dentro de la misma locutora (~40 años,
+ * tono agradable, con autoridad y presencia de cine).
+ * Los desvíos están calibrados para sonar expresivos sin parecer nunca otra persona.
+ */
+enum class Situation(
+    val displayName: String,
+    val pitchShift: Float,
+    val speedShift: Float,
+    val livelinessShift: Float,
+    val gainDb: Float,
+    val pauseAfterMs: Int,
+    val warmthDeltaDb: Float,
+    val presenceDeltaDb: Float,
+    val endPitchShift: Float,
+    val ambienceMix: Float
+) {
     CINE_NARRACION(
         displayName = "Cine · Narración",
-        delta = VoiceBlendDelta(isabella = 0.08f, nicole = 0.06f, alex = 0.02f),
-        speedMultiplier = 0.93f
+        pitchShift = -0.015f,
+        speedShift = -0.07f,
+        livelinessShift = 0.08f,
+        gainDb = 0.0f,
+        pauseAfterMs = 400,
+        warmthDeltaDb = 1.4f,
+        presenceDeltaDb = 0.3f,
+        endPitchShift = -0.020f,
+        ambienceMix = 1.0f
     ),
     AUTORIDAD_ALERTA(
         displayName = "Autoridad · Alerta",
-        delta = VoiceBlendDelta(kore = 0.08f, emma = 0.05f, alex = 0.03f),
-        speedMultiplier = 1.03f
+        pitchShift = -0.028f,
+        speedShift = 0.01f,
+        livelinessShift = -0.06f,
+        gainDb = 1.5f,
+        pauseAfterMs = 310,
+        warmthDeltaDb = 0.4f,
+        presenceDeltaDb = 1.8f,
+        endPitchShift = -0.025f,
+        ambienceMix = 0.35f
     ),
     PREGUNTA_DINAMICA(
         displayName = "Pregunta · Dinámica",
-        delta = VoiceBlendDelta(emma = 0.04f, isabella = 0.02f),
-        speedMultiplier = 1.01f
+        pitchShift = 0.025f,
+        speedShift = 0.02f,
+        livelinessShift = 0.12f,
+        gainDb = 0.0f,
+        pauseAfterMs = 430,
+        warmthDeltaDb = 0.0f,
+        presenceDeltaDb = 0.6f,
+        endPitchShift = 0.055f,
+        ambienceMix = 0.50f
     ),
     SERENA_CALMA(
         displayName = "Serena · Calma",
-        delta = VoiceBlendDelta(nicole = 0.08f, isabella = 0.06f),
-        speedMultiplier = 0.89f
+        pitchShift = -0.022f,
+        speedShift = -0.12f,
+        livelinessShift = -0.08f,
+        gainDb = -2.0f,
+        pauseAfterMs = 540,
+        warmthDeltaDb = 1.8f,
+        presenceDeltaDb = -1.4f,
+        endPitchShift = -0.030f,
+        ambienceMix = 0.90f
     ),
     PROFESIONAL_CLARA(
         displayName = "Profesional · Clara",
-        delta = VoiceBlendDelta(emma = 0.04f, isabella = 0.02f),
-        speedMultiplier = 1.00f
+        pitchShift = 0.0f,
+        speedShift = 0.0f,
+        livelinessShift = 0.0f,
+        gainDb = 0.0f,
+        pauseAfterMs = 290,
+        warmthDeltaDb = 0.0f,
+        presenceDeltaDb = 0.4f,
+        endPitchShift = -0.010f,
+        ambienceMix = 0.25f
     )
 }
 
@@ -38,12 +89,17 @@ object SituationalProsodyAnalyzer {
     private val URGENT_KEYWORDS = listOf(
         "atención", "alerta", "urgente", "cuidado", "emergencia",
         "peligro", "aviso", "importante", "error", "precaución",
-        "inmediat", "advertencia", "batería baja", "alto"
+        "inmediat", "advertencia", "batería baja"
     )
 
     private val CALM_KEYWORDS = listOf(
         "calma", "silencio", "descansa", "buenas noches", "respira",
         "tranquil", "suave", "sueño", "duerme", "seren", "pausa", "reláj"
+    )
+
+    private val CINEMA_KEYWORDS = listOf(
+        "madrugada", "destino", "historia", "recuerda", "escucha",
+        "imagina", "jamás", "nunca olvides", "noche"
     )
 
     fun analyze(sentence: String, mode: VoiceMode): Situation {
@@ -81,7 +137,9 @@ object SituationalProsodyAnalyzer {
             trimmed.contains('«') ||
             trimmed.contains('"') ||
             trimmed.contains(';') ||
-            trimmed.contains('—')
+            trimmed.contains(':') ||
+            trimmed.contains('—') ||
+            CINEMA_KEYWORDS.any { lower.contains(it) }
         ) {
             return Situation.CINE_NARRACION
         }

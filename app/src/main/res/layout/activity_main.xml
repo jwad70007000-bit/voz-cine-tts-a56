@@ -36,7 +36,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Valeria Cine · v2.0"
+                    android:text="Valeria Cine · v3.0"
                     android:textColor="@color/cinema_text"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -58,7 +58,7 @@
             android:background="@color/cinema_surface"
             android:paddingHorizontal="14dp"
             android:paddingVertical="10dp"
-            android:text="● Inicializando Kokoro-82M Castellano…"
+            android:text="● Preparando la voz…"
             android:textColor="@color/cinema_gold"
             android:textSize="13sp" />
 
@@ -381,7 +381,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:paddingBottom="12dp"
-            android:text="Kokoro-82M · Castellano (es-ES · distinción c/z) · 100% offline · 24 kHz"
+            android:text="Castellano de España · 100 % sin conexión"
             android:textColor="@color/cinema_text_muted"
             android:textSize="11sp" />
 
