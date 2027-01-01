@@ -352,7 +352,289 @@
         }
       ],
       "seeds_fallback": [],
-      "lucia": null,
+      "lucia": {
+        "voice": "m2",
+        "label": "MUJER 2 (cercana, ~32 años, castellana)",
+        "mp3": "M2_mujer_cercana.mp3",
+        "mp3_bytes": 1244205,
+        "ref_used": {
+          "seed": 11,
+          "wav": "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/d0fce4cf-1853-43ca-83b0-4c4d4971afdb/scratch/fase2_out/m2_screen_lora/seed_11.wav",
+          "gen_sec": 114.27,
+          "rtf": 22.63,
+          "ac": {
+            "sr": 48000,
+            "dur": 5.05,
+            "f0_med": 226.7,
+            "f0_p05": 179.9,
+            "f0_min": 100.3,
+            "mel_st": 3.07,
+            "hnr_cc": 16.06
+          },
+          "asr_hyp": "Lucía cerró la puerta azul de la plaza y dejó una taza sobre la mesa sin prisa.",
+          "asr_diffs_count": 0,
+          "asr_diffs": [],
+          "sz_internal": {
+            "delta_db": 6.31,
+            "s_median_db": -2.21,
+            "theta_median_db": -8.51,
+            "s_words": [
+              [
+                "sobre",
+                -1.8
+              ],
+              [
+                "mesa",
+                -2.4
+              ],
+              [
+                "sin",
+                -3.7
+              ],
+              [
+                "prisa",
+                -2.0
+              ]
+            ],
+            "theta_words": [
+              [
+                "lucía",
+                -2.0
+              ],
+              [
+                "cerró",
+                -3.7
+              ],
+              [
+                "azul",
+                -12.6
+              ],
+              [
+                "plaza",
+                -9.5
+              ],
+              [
+                "taza",
+                -8.5
+              ]
+            ]
+          },
+          "source_mode": "lora"
+        },
+        "sr": 48000,
+        "dur_s": 38.82,
+        "gen_sec": 809.7,
+        "rtf": 20.86,
+        "ppm": 154.6,
+        "ac": {
+          "sr": 48000,
+          "dur": 38.82,
+          "f0_med": 228.5,
+          "f0_p05": 167.9,
+          "f0_min": 80.9,
+          "mel_st": 3.16,
+          "hnr_cc": 16.94
+        },
+        "vol_sd": 0.68,
+        "asr_hyp": "La primera vez que Lucía entró en aquella casa, pensó que alguien la estaba esperando. No había nadie, solo un reloj parado, una taza con café todavía caliente, y una ventana abierta al mar. Quien deja el café a media si se marcha sin cerrar la puerta. Dió dos pasos, contuvo la respiración, y entonces lo oyó. Una risa suave, casi de niño al final del pasillo. ¿Qué tontería? se dijo. Las casas vacías no se ríen. Pero encendió la luz por si acaso. A veces la valentía consiste en eso. En tener miedo, hacer la gracia y seguir caminando.",
+        "asr_diffs_count": 3,
+        "asr_diffs": [
+          [
+            "replace",
+            "quién",
+            "quien"
+          ],
+          [
+            "replace",
+            "medias y",
+            "media si"
+          ],
+          [
+            "replace",
+            "dio",
+            "dió"
+          ]
+        ],
+        "sz_lucia_internal": {
+          "delta_db": 10.65,
+          "s_median_db": 3.63,
+          "theta_median_db": -7.03,
+          "s_words": [
+            [
+              "casa",
+              2.4
+            ],
+            [
+              "pensó",
+              4.6
+            ],
+            [
+              "solo",
+              5.1
+            ],
+            [
+              "pasos",
+              3.2
+            ],
+            [
+              "risa",
+              3.8
+            ],
+            [
+              "suave",
+              3.4
+            ],
+            [
+              "pasillo",
+              0.7
+            ],
+            [
+              "casas",
+              8.4
+            ],
+            [
+              "acaso",
+              3.8
+            ],
+            [
+              "seguir",
+              -0.2
+            ]
+          ],
+          "theta_words": [
+            [
+              "vez",
+              -5.4
+            ],
+            [
+              "lucía",
+              -6.2
+            ],
+            [
+              "taza",
+              -6.3
+            ],
+            [
+              "cerrar",
+              -11.2
+            ],
+            [
+              "vacías",
+              4.2
+            ],
+            [
+              "encendió",
+              -6.6
+            ],
+            [
+              "luz",
+              -8.2
+            ],
+            [
+              "veces",
+              -9.4
+            ],
+            [
+              "hacer",
+              -9.6
+            ],
+            [
+              "gracia",
+              -7.5
+            ]
+          ]
+        },
+        "sent_stats": [
+          {
+            "text": "La primera vez que Lucía entró en aquella casa, pensó q",
+            "gen_sec": 122.5,
+            "sr": 48000,
+            "dur": 5.5,
+            "f0_med": 224.7,
+            "f0_p05": 164.4,
+            "f0_min": 152.8,
+            "mel_st": 3.21,
+            "hnr_cc": 17.19
+          },
+          {
+            "text": "No había nadie.",
+            "gen_sec": 35.4,
+            "sr": 48000,
+            "dur": 1.06,
+            "f0_med": 253.4,
+            "f0_p05": 167.3,
+            "f0_min": 165.2,
+            "mel_st": 3.54,
+            "hnr_cc": 19.04
+          },
+          {
+            "text": "Solo un reloj parado, una taza con café todavía calient",
+            "gen_sec": 122.6,
+            "sr": 48000,
+            "dur": 5.33,
+            "f0_med": 227.8,
+            "f0_p05": 182.9,
+            "f0_min": 173.6,
+            "mel_st": 1.81,
+            "hnr_cc": 16.29
+          },
+          {
+            "text": "¿Quién deja el café a medias y se marcha sin cerrar la ",
+            "gen_sec": 82.7,
+            "sr": 48000,
+            "dur": 3.15,
+            "f0_med": 220.3,
+            "f0_p05": 166.9,
+            "f0_min": 80.8,
+            "mel_st": 3.93,
+            "hnr_cc": 15.3
+          },
+          {
+            "text": "Dio dos pasos, contuvo la respiración y entonces lo oyó",
+            "gen_sec": 162.6,
+            "sr": 48000,
+            "dur": 7.25,
+            "f0_med": 227.1,
+            "f0_p05": 171.0,
+            "f0_min": 156.6,
+            "mel_st": 2.74,
+            "hnr_cc": 16.71
+          },
+          {
+            "text": "¡Qué tontería!, se dijo. Las casas vacías no se ríen.",
+            "gen_sec": 83.6,
+            "sr": 48000,
+            "dur": 3.73,
+            "f0_med": 186.2,
+            "f0_p05": 158.1,
+            "f0_min": 154.5,
+            "mel_st": 2.45,
+            "hnr_cc": 16.39
+          },
+          {
+            "text": "Pero encendió la luz, por si acaso.",
+            "gen_sec": 45.8,
+            "sr": 48000,
+            "dur": 1.83,
+            "f0_med": 257.9,
+            "f0_p05": 193.9,
+            "f0_min": 187.8,
+            "mel_st": 2.38,
+            "hnr_cc": 17.17
+          },
+          {
+            "text": "A veces la valentía consiste en eso: en tener miedo, ha",
+            "gen_sec": 154.5,
+            "sr": 48000,
+            "dur": 7.2,
+            "f0_med": 246.5,
+            "f0_p05": 178.8,
+            "f0_min": 88.7,
+            "mel_st": 3.66,
+            "hnr_cc": 17.17
+          }
+        ]
+      },
       "sz_minimal_pairs": null
     }
   }
