@@ -5,19 +5,16 @@ import com.vozcine.tts.engine.VoiceMode
 import com.vozcine.tts.engine.VoiceProfile
 
 /**
- * Persistent preferences for Valeria Cine voice profile.
+ * Persistent preferences for Valeria Cine (Kokoro-82M Castilian es-ES) voice profile.
  */
 object VoiceSettingsStore {
-    private const val PREFS_NAME = "voz_cine_prefs"
+    private const val PREFS_NAME = "voz_cine_v2_prefs"
     private const val KEY_MODE = "mode"
-    private const val KEY_AGE = "age"
-    private const val KEY_DEEP = "authority_deep"
-    private const val KEY_SILKY = "silky_cinema"
-    private const val KEY_AROUSAL = "expressiveness_arousal"
-    private const val KEY_MELODY = "melody_singsong"
-    private const val KEY_ANTI_SHRILL = "clarity_anti_shrill"
+    private const val KEY_MATURITY = "maturity"
+    private const val KEY_AUTHORITY = "authority"
+    private const val KEY_SMOOTH = "cinema_smooth"
+    private const val KEY_EXPR = "expressiveness"
     private const val KEY_SPEED = "speed_factor"
-    private const val KEY_STEPS = "diffusion_steps"
 
     fun load(context: Context): VoiceProfile {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -25,14 +22,11 @@ object VoiceSettingsStore {
         val mode = VoiceMode.entries.firstOrNull { it.id == modeId } ?: VoiceMode.AUTO
         return VoiceProfile(
             mode = mode,
-            age = sp.getFloat(KEY_AGE, 0.0f),
-            authorityDeep = sp.getFloat(KEY_DEEP, 0.0f),
-            silkyCinema = sp.getFloat(KEY_SILKY, 0.0f),
-            expressivenessArousal = sp.getFloat(KEY_AROUSAL, 0.0f),
-            melodySingsong = sp.getFloat(KEY_MELODY, 0.0f),
-            clarityAntiShrill = sp.getFloat(KEY_ANTI_SHRILL, 0.0f),
-            speedFactor = sp.getFloat(KEY_SPEED, 1.0f),
-            diffusionSteps = sp.getInt(KEY_STEPS, 6).coerceIn(5, 10)
+            maturity = sp.getFloat(KEY_MATURITY, 0.50f).coerceIn(0f, 1f),
+            authority = sp.getFloat(KEY_AUTHORITY, 0.55f).coerceIn(0f, 1f),
+            cinemaSmooth = sp.getFloat(KEY_SMOOTH, 0.55f).coerceIn(0f, 1f),
+            expressiveness = sp.getFloat(KEY_EXPR, 0.85f).coerceIn(0f, 1.5f),
+            speedFactor = sp.getFloat(KEY_SPEED, 0.98f).coerceIn(0.70f, 1.40f)
         )
     }
 
@@ -40,14 +34,11 @@ object VoiceSettingsStore {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_MODE, profile.mode.id)
-            .putFloat(KEY_AGE, profile.age)
-            .putFloat(KEY_DEEP, profile.authorityDeep)
-            .putFloat(KEY_SILKY, profile.silkyCinema)
-            .putFloat(KEY_AROUSAL, profile.expressivenessArousal)
-            .putFloat(KEY_MELODY, profile.melodySingsong)
-            .putFloat(KEY_ANTI_SHRILL, profile.clarityAntiShrill)
-            .putFloat(KEY_SPEED, profile.speedFactor)
-            .putInt(KEY_STEPS, profile.diffusionSteps.coerceIn(5, 10))
+            .putFloat(KEY_MATURITY, profile.maturity.coerceIn(0f, 1f))
+            .putFloat(KEY_AUTHORITY, profile.authority.coerceIn(0f, 1f))
+            .putFloat(KEY_SMOOTH, profile.cinemaSmooth.coerceIn(0f, 1f))
+            .putFloat(KEY_EXPR, profile.expressiveness.coerceIn(0f, 1.5f))
+            .putFloat(KEY_SPEED, profile.speedFactor.coerceIn(0.70f, 1.40f))
             .apply()
     }
 

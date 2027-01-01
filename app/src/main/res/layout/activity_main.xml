@@ -36,7 +36,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Valeria Cine"
+                    android:text="Valeria Cine · v2.0"
                     android:textColor="@color/cinema_text"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -44,7 +44,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Motor de voz offline · es-ES · 40 años"
+                    android:text="Castellano de España (es-ES) · distinción c/z"
                     android:textColor="@color/cinema_text_muted"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -58,7 +58,7 @@
             android:background="@color/cinema_surface"
             android:paddingHorizontal="14dp"
             android:paddingVertical="10dp"
-            android:text="● Inicializando motor offline…"
+            android:text="● Inicializando Kokoro-82M Castellano…"
             android:textColor="@color/cinema_gold"
             android:textSize="13sp" />
 
@@ -91,7 +91,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="3dp"
-                    android:text="1. Pulsa el botón de abajo.\n2. Entra en «Motor preferido».\n3. Elige «Voz Cine TTS · Valeria»."
+                    android:text="1. Pulsa el botón de abajo.\n2. Entra en «Motor preferido».\n3. Elige «Voz Cine TTS · Valeria (Castellano es-ES)»."
                     android:textColor="@color/cinema_text_muted"
                     android:textSize="13sp" />
 
@@ -134,7 +134,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="En «Automático» adapta el tono a cada frase (narración, alerta, pregunta o calma)."
+                    android:text="En «Automático» adapta timbre y ritmo a cada frase (narración, alerta, pregunta o calma)."
                     android:textColor="@color/cinema_text_muted"
                     android:textSize="12sp" />
 
@@ -211,7 +211,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Probar voz en directo"
+                    android:text="Probar voz castellana en directo"
                     android:textColor="@color/cinema_text"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -269,7 +269,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Escribe cualquier frase en español">
+                    android:hint="Escribe cualquier frase en castellano">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etSampleText"
@@ -287,7 +287,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Pulsa «Escuchar prueba» para sintetizar offline."
+                    android:text="Pulsa «Escuchar prueba» para sintetizar offline en castellano."
                     android:textColor="@color/cinema_text_muted"
                     android:textSize="12sp" />
 
@@ -359,26 +359,20 @@
                         android:textAllCaps="false" />
                 </LinearLayout>
 
-                <TextView android:id="@+id/lblAge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Edad / Madurez: 0,0" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderAge" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.0" android:valueFrom="-1.5" android:valueTo="2.0" />
+                <TextView android:id="@+id/lblMaturity" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Madurez / 40 años: 50%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderMaturity" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.50" android:valueFrom="0.0" android:valueTo="1.0" />
 
-                <TextView android:id="@+id/lblDeep" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Autoridad / Graves: 0,0" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderDeep" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.0" android:valueFrom="-2.0" android:valueTo="3.0" />
+                <TextView android:id="@+id/lblAuthority" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Autoridad / Firmeza: 55%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderAuthority" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.55" android:valueFrom="0.0" android:valueTo="1.0" />
 
-                <TextView android:id="@+id/lblSilky" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Suavidad / Cine: 0,0" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderSilky" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.0" android:valueFrom="-2.0" android:valueTo="3.0" />
+                <TextView android:id="@+id/lblSmooth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Suavidad / Cine: 55%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderSmooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.55" android:valueFrom="0.0" android:valueTo="1.0" />
 
-                <TextView android:id="@+id/lblArousal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Expresividad: 0,0" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderArousal" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.0" android:valueFrom="-1.5" android:valueTo="1.8" />
+                <TextView android:id="@+id/lblExpr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Expresividad situacional: 85%" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderExpr" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.85" android:valueFrom="0.0" android:valueTo="1.5" />
 
-                <TextView android:id="@+id/lblMelody" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Melodía / Entonación: 0,0" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderMelody" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.0" android:valueFrom="-2.0" android:valueTo="2.5" />
-
-                <TextView android:id="@+id/lblSpeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Velocidad: 1,00×" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderSpeed" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="1.0" android:valueFrom="0.7" android:valueTo="1.5" />
-
-                <TextView android:id="@+id/lblSteps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Calidad (pasos difusión): 6" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
-                <com.google.android.material.slider.Slider android:id="@+id/sliderSteps" android:layout_width="match_parent" android:layout_height="wrap_content" android:stepSize="1.0" android:value="6.0" android:valueFrom="5.0" android:valueTo="10.0" />
+                <TextView android:id="@+id/lblSpeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Velocidad: 0,98×" android:textColor="@color/cinema_text_muted" android:textSize="13sp" />
+                <com.google.android.material.slider.Slider android:id="@+id/sliderSpeed" android:layout_width="match_parent" android:layout_height="wrap_content" android:value="0.98" android:valueFrom="0.70" android:valueTo="1.40" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -387,7 +381,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:paddingBottom="12dp"
-            android:text="100% local · Sin internet · Sin suscripción · Supertonic-3 + VoiceLab"
+            android:text="Kokoro-82M · Castellano (es-ES · distinción c/z) · 100% offline · 24 kHz"
             android:textColor="@color/cinema_text_muted"
             android:textSize="11sp" />
 

@@ -1,90 +1,27 @@
 #!/usr/bin/env python3
-"""Download Supertonic-3 int8 ONNX models and Supertonic VoiceLab assets."""
+"""Download Kokoro-82M v1.0 ONNX (int8 quantized) and Castilian Spanish + blend voice packs."""
 
 from pathlib import Path
 import sys
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS_DIR = ROOT / "app" / "src" / "main" / "assets" / "models"
-RAW_DIR = ROOT / ".cache" / "raw_assets"
+KOKORO_DIR = ROOT / "app" / "src" / "main" / "assets" / "kokoro"
+VOICES_DIR = KOKORO_DIR / "voices"
+
+BASE_URL = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main"
 
 DOWNLOADS = [
-    # Supertonic-3 int8 ONNX models (from sherpa-onnx mirror)
-    (
-        "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/duration_predictor.int8.onnx",
-        MODELS_DIR / "duration_predictor.int8.onnx",
-    ),
-    (
-        "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/text_encoder.int8.onnx",
-        MODELS_DIR / "text_encoder.int8.onnx",
-    ),
-    (
-        "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/vector_estimator.int8.onnx",
-        MODELS_DIR / "vector_estimator.int8.onnx",
-    ),
-    (
-        "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/vocoder.int8.onnx",
-        MODELS_DIR / "vocoder.int8.onnx",
-    ),
-    (
-        "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/tts.json",
-        MODELS_DIR / "tts.json",
-    ),
-    # Official Supertonic-3 unicode indexer & reference female voice styles
-    (
-        "https://huggingface.co/Supertone/supertonic-3/resolve/main/onnx/unicode_indexer.json",
-        RAW_DIR / "unicode_indexer.json",
-    ),
-    (
-        "https://huggingface.co/Supertone/supertonic-3/resolve/main/voice_styles/F1.json",
-        RAW_DIR / "F1.json",
-    ),
-    (
-        "https://huggingface.co/Supertone/supertonic-3/resolve/main/voice_styles/F3.json",
-        RAW_DIR / "F3.json",
-    ),
-    (
-        "https://huggingface.co/Supertone/supertonic-3/resolve/main/voice_styles/F4.json",
-        RAW_DIR / "F4.json",
-    ),
-    # Supertonic VoiceLab mature female base voice P01 (F, ~43y, MOS 3.424, PQ 7.84) + direction vectors
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/new-voices/P01.json",
-        RAW_DIR / "P01.json",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/gender.npz",
-        RAW_DIR / "gender.npz",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/mix_age.npz",
-        RAW_DIR / "mix_age.npz",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/mix_arousal.npz",
-        RAW_DIR / "mix_arousal.npz",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/mix_deep.npz",
-        RAW_DIR / "mix_deep.npz",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/mix_silky.npz",
-        RAW_DIR / "mix_silky.npz",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/mix_singsong.npz",
-        RAW_DIR / "mix_singsong.npz",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/mix_shrill.npz",
-        RAW_DIR / "mix_shrill.npz",
-    ),
-    (
-        "https://raw.githubusercontent.com/franciscocarloserra/supertonic-voicelab/main/vectors/speed_dp_only.npz",
-        RAW_DIR / "speed_dp_only.npz",
-    ),
+    (f"{BASE_URL}/onnx/model_quantized.onnx", KOKORO_DIR / "model_quantized.onnx"),
+    (f"{BASE_URL}/tokenizer.json", KOKORO_DIR / "tokenizer.json"),
+    # Native Castilian Spanish (Spain) anchor voices
+    (f"{BASE_URL}/voices/ef_dora.bin", VOICES_DIR / "ef_dora.bin"),
+    (f"{BASE_URL}/voices/em_alex.bin", VOICES_DIR / "em_alex.bin"),
+    # Mature, silky & authoritative companion voices for subtle cinema blending
+    (f"{BASE_URL}/voices/bf_isabella.bin", VOICES_DIR / "bf_isabella.bin"),
+    (f"{BASE_URL}/voices/bf_emma.bin", VOICES_DIR / "bf_emma.bin"),
+    (f"{BASE_URL}/voices/af_kore.bin", VOICES_DIR / "af_kore.bin"),
+    (f"{BASE_URL}/voices/af_nicole.bin", VOICES_DIR / "af_nicole.bin"),
 ]
 
 
@@ -94,9 +31,9 @@ def download(url: str, dest: Path) -> None:
         print(f"[SKIP] {dest.relative_to(ROOT)} ({dest.stat().st_size:,} bytes)")
         return
     print(f"[GET]  {url} -> {dest.relative_to(ROOT)}")
-    req = urllib.request.Request(url, headers={"User-Agent": "VozCineTTS-Builder/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "VozCineTTS-Builder/2.0"})
     tmp = dest.with_suffix(dest.suffix + ".part")
-    with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as out:
+    with urllib.request.urlopen(req, timeout=240) as resp, open(tmp, "wb") as out:
         while True:
             chunk = resp.read(1024 * 1024)
             if not chunk:
@@ -109,7 +46,7 @@ def download(url: str, dest: Path) -> None:
 def main() -> int:
     for url, dest in DOWNLOADS:
         download(url, dest)
-    print("All assets downloaded successfully.")
+    print("All Kokoro-82M Castilian assets downloaded successfully.")
     return 0
 
 

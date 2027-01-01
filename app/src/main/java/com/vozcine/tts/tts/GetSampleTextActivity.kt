@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 
 /**
- * Returns a cinematic Castilian Spanish sample sentence for Samsung TTS preview.
+ * Returns a Peninsular Castilian Spanish sample sentence showcasing c/z distinción.
  */
 class GetSampleTextActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -14,7 +14,7 @@ class GetSampleTextActivity : Activity() {
         val result = Intent().apply {
             putExtra(
                 TextToSpeech.Engine.EXTRA_SAMPLE_TEXT,
-                "Hola. Soy Valeria, tu voz de cine sin conexión. ¿Preparado para escuchar con claridad, cercanía y autoridad?"
+                "Hola. Soy Valeria, tu voz de cine en castellano de España. ¿Preparado para escuchar con claridad, cercanía y decisión?"
             )
         }
         setResult(TextToSpeech.LANG_AVAILABLE, result)

@@ -6,7 +6,7 @@ on:
       tag:
         description: "Release tag to attach the APK to"
         required: true
-        default: "v1.0.0"
+        default: "v2.0.0"
   push:
     tags:
       - "v*"
@@ -45,11 +45,9 @@ jobs:
           echo "sdk.dir=${SDK_DIR}" > local.properties
           yes | "${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
-      - name: Download Supertonic-3 models & prepare voice vectors
+      - name: Download Kokoro-82M Castilian Spanish ONNX assets
         run: |
-          pip install --quiet numpy
           python3 scripts/fetch_assets.py
-          python3 scripts/prepare_voices.py
 
       - name: Generate release signing keystore
         run: |
@@ -64,14 +62,14 @@ jobs:
       - name: Run unit tests and assemble signed release APK
         run: |
           gradle --no-daemon testDebugUnitTest assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk VozCineTTS-A56-v1.0.apk
-          ls -lh VozCineTTS-A56-v1.0.apk
+          cp app/build/outputs/apk/release/app-release.apk VozCineTTS-A56-v2.0-Castellano.apk
+          ls -lh VozCineTTS-A56-v2.0-Castellano.apk
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VozCineTTS-A56-v1.0
-          path: VozCineTTS-A56-v1.0.apk
+          name: VozCineTTS-A56-v2.0-Castellano
+          path: VozCineTTS-A56-v2.0-Castellano.apk
           retention-days: 30
 
       - name: Upload APK to GitHub Release
@@ -79,4 +77,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          gh release upload "${TAG}" VozCineTTS-A56-v1.0.apk --clobber
+          gh release upload "${TAG}" VozCineTTS-A56-v2.0-Castellano.apk --clobber

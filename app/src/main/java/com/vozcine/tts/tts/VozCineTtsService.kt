@@ -7,9 +7,9 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeechService
 import android.speech.tts.Voice
 import android.util.Log
+import com.vozcine.tts.engine.KokoroCastilianEngine
 import com.vozcine.tts.engine.SituationalProsodyAnalyzer
 import com.vozcine.tts.engine.SpanishTextNormalizer
-import com.vozcine.tts.engine.SupertonicOnnxEngine
 import com.vozcine.tts.engine.VoiceMode
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
@@ -17,20 +17,19 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
 
 /**
- * Official Android Text-to-Speech system service exposing Valeria Cine (es-ES).
- * Works across all apps on Samsung Galaxy A56 that use Android TTS.
+ * Official Android Text-to-Speech system service exposing Valeria Cine (Castilian Spanish es-ES).
+ * Powered by Kokoro-82M ONNX + explicit Peninsular Spanish IPA (`/θ/` distinción).
  */
 class VozCineTtsService : TextToSpeechService() {
 
-    private lateinit var engine: SupertonicOnnxEngine
+    private lateinit var engine: KokoroCastilianEngine
     private val stopped = AtomicBoolean(false)
 
     private val esLocale = Locale("es", "ES")
 
     override fun onCreate() {
         super.onCreate()
-        engine = SupertonicOnnxEngine.getInstance(applicationContext)
-        // Warm up asynchronously in a daemon thread so first spoken phrase feels snappy
+        engine = KokoroCastilianEngine.getInstance(applicationContext)
         Thread {
             try {
                 runBlocking { engine.ensureInitialized() }
@@ -71,7 +70,7 @@ class VozCineTtsService : TextToSpeechService() {
     }
 
     override fun onGetVoices(): List<Voice> {
-        val features = setOf(TextToSpeech.Engine.KEY_FEATURE_EMBEDDED_SYNTHESIS)
+        val features = setOf("embeddedTts")
         return listOf(
             Voice(VOICE_CINE, esLocale, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false, features),
             Voice(VOICE_AUTORIDAD, esLocale, Voice.QUALITY_VERY_HIGH, Voice.LATENCY_NORMAL, false, features),
@@ -114,7 +113,7 @@ class VozCineTtsService : TextToSpeechService() {
 
         val text = request?.charSequenceText?.toString().orEmpty().trim()
         if (text.isEmpty()) {
-            callback.start(44100, AudioFormat.ENCODING_PCM_16BIT, 1)
+            callback.start(KokoroCastilianEngine.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
             callback.done()
             return
         }
@@ -126,11 +125,10 @@ class VozCineTtsService : TextToSpeechService() {
             else -> profile.mode
         }
 
-        // Android passes speechRate with 100 = 1.0x
         val androidRate = ((request?.speechRate ?: 100).coerceIn(50, 250)) / 100f
-        val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 240)
+        val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
         if (chunks.isEmpty()) {
-            callback.start(44100, AudioFormat.ENCODING_PCM_16BIT, 1)
+            callback.start(KokoroCastilianEngine.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
             callback.done()
             return
         }
@@ -144,7 +142,7 @@ class VozCineTtsService : TextToSpeechService() {
                 started = true
 
                 val maxChunkBytes = callback.maxBufferSize.coerceAtLeast(4096)
-                val silenceGap = ByteArray((sr * 0.22f).toInt() * 2) // 220ms pause between sentences
+                val silenceGap = ByteArray((sr * 0.20f).toInt() * 2)
 
                 for ((index, chunk) in chunks.withIndex()) {
                     if (stopped.get()) break

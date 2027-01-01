@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Voz Cine TTS</string>
-    <string name="engine_label">Voz Cine TTS · Valeria (Offline es-ES)</string>
-    <string name="subtitle">Motor de voz neuronal 100% offline · 44,1 kHz</string>
-    <string name="default_sample_text">En la quietud de la madrugada, una sola decisión puede cambiar el destino de toda una ciudad. ¿Preparado para escuchar con claridad, cercanía y autoridad?</string>
+    <string name="engine_label">Voz Cine TTS · Valeria (Castellano es-ES)</string>
+    <string name="subtitle">Kokoro-82M · Castellano (es-ES · distinción c/z) · 100% offline · 24 kHz</string>
+    <string name="default_sample_text">En la quietud de la madrugada, una sola decisión puede cambiar el corazón de la ciudad. Gracias por escuchar esta voz de cine en castellano de España.</string>
 </resources>

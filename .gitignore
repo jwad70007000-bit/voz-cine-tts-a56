@@ -7,11 +7,11 @@ local.properties
 *.apk
 *.aab
 
-# Large downloaded ONNX models (re-fetch via scripts/fetch_assets.py)
-app/src/main/assets/models/*.onnx
-app/src/main/assets/models/tts.json
-app/src/main/assets/models/unicode_indexer.bin
-app/src/main/assets/voices/*.bin
+# Large downloaded ONNX models & voice tables (re-fetch via scripts/fetch_assets.py)
+app/src/main/assets/kokoro/*.onnx
+app/src/main/assets/kokoro/voices/*.bin
+app/src/main/assets/models/
+app/src/main/assets/voices/
 
 # Signing keystore & credentials
 keystore/

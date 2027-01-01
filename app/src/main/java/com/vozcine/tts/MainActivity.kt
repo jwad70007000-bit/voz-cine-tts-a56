@@ -18,9 +18,9 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
+import com.vozcine.tts.engine.KokoroCastilianEngine
 import com.vozcine.tts.engine.SituationalProsodyAnalyzer
 import com.vozcine.tts.engine.SpanishTextNormalizer
-import com.vozcine.tts.engine.SupertonicOnnxEngine
 import com.vozcine.tts.engine.VoiceMode
 import com.vozcine.tts.engine.VoiceProfile
 import com.vozcine.tts.tts.VoiceSettingsStore
@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : AppCompatActivity() {
 
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private lateinit var engine: SupertonicOnnxEngine
+    private lateinit var engine: KokoroCastilianEngine
     private lateinit var profile: VoiceProfile
 
     private var activeJob: Job? = null
@@ -55,27 +55,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSpeak: MaterialButton
     private lateinit var btnExport: MaterialButton
 
-    private lateinit var sliderAge: Slider
-    private lateinit var sliderDeep: Slider
-    private lateinit var sliderSilky: Slider
-    private lateinit var sliderArousal: Slider
-    private lateinit var sliderMelody: Slider
+    private lateinit var sliderMaturity: Slider
+    private lateinit var sliderAuthority: Slider
+    private lateinit var sliderSmooth: Slider
+    private lateinit var sliderExpr: Slider
     private lateinit var sliderSpeed: Slider
-    private lateinit var sliderSteps: Slider
 
-    private lateinit var lblAge: TextView
-    private lateinit var lblDeep: TextView
-    private lateinit var lblSilky: TextView
-    private lateinit var lblArousal: TextView
-    private lateinit var lblMelody: TextView
+    private lateinit var lblMaturity: TextView
+    private lateinit var lblAuthority: TextView
+    private lateinit var lblSmooth: TextView
+    private lateinit var lblExpr: TextView
     private lateinit var lblSpeed: TextView
-    private lateinit var lblSteps: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        engine = SupertonicOnnxEngine.getInstance(applicationContext)
+        engine = KokoroCastilianEngine.getInstance(applicationContext)
         profile = VoiceSettingsStore.load(applicationContext)
 
         bindViews()
@@ -92,21 +88,17 @@ class MainActivity : AppCompatActivity() {
         btnSpeak = findViewById(R.id.btnSpeakTest)
         btnExport = findViewById(R.id.btnExportWav)
 
-        sliderAge = findViewById(R.id.sliderAge)
-        sliderDeep = findViewById(R.id.sliderDeep)
-        sliderSilky = findViewById(R.id.sliderSilky)
-        sliderArousal = findViewById(R.id.sliderArousal)
-        sliderMelody = findViewById(R.id.sliderMelody)
+        sliderMaturity = findViewById(R.id.sliderMaturity)
+        sliderAuthority = findViewById(R.id.sliderAuthority)
+        sliderSmooth = findViewById(R.id.sliderSmooth)
+        sliderExpr = findViewById(R.id.sliderExpr)
         sliderSpeed = findViewById(R.id.sliderSpeed)
-        sliderSteps = findViewById(R.id.sliderSteps)
 
-        lblAge = findViewById(R.id.lblAge)
-        lblDeep = findViewById(R.id.lblDeep)
-        lblSilky = findViewById(R.id.lblSilky)
-        lblArousal = findViewById(R.id.lblArousal)
-        lblMelody = findViewById(R.id.lblMelody)
+        lblMaturity = findViewById(R.id.lblMaturity)
+        lblAuthority = findViewById(R.id.lblAuthority)
+        lblSmooth = findViewById(R.id.lblSmooth)
+        lblExpr = findViewById(R.id.lblExpr)
         lblSpeed = findViewById(R.id.lblSpeed)
-        lblSteps = findViewById(R.id.lblSteps)
     }
 
     private fun applyProfileToUi(p: VoiceProfile) {
@@ -120,24 +112,20 @@ class MainActivity : AppCompatActivity() {
         }
         chipGroupMode.check(chipId)
 
-        sliderAge.value = p.age.coerceIn(-1.5f, 2.0f)
-        sliderDeep.value = p.authorityDeep.coerceIn(-2.0f, 3.0f)
-        sliderSilky.value = p.silkyCinema.coerceIn(-2.0f, 3.0f)
-        sliderArousal.value = p.expressivenessArousal.coerceIn(-1.5f, 1.8f)
-        sliderMelody.value = p.melodySingsong.coerceIn(-2.0f, 2.5f)
-        sliderSpeed.value = p.speedFactor.coerceIn(0.7f, 1.5f)
-        sliderSteps.value = p.diffusionSteps.coerceIn(5, 10).toFloat()
+        sliderMaturity.value = p.maturity.coerceIn(0f, 1f)
+        sliderAuthority.value = p.authority.coerceIn(0f, 1f)
+        sliderSmooth.value = p.cinemaSmooth.coerceIn(0f, 1f)
+        sliderExpr.value = p.expressiveness.coerceIn(0f, 1.5f)
+        sliderSpeed.value = p.speedFactor.coerceIn(0.70f, 1.40f)
         updateSliderLabels()
     }
 
     private fun updateSliderLabels() {
-        lblAge.text = String.format(Locale("es", "ES"), "Edad / Madurez: %.2f", sliderAge.value)
-        lblDeep.text = String.format(Locale("es", "ES"), "Autoridad / Graves: %.2f", sliderDeep.value)
-        lblSilky.text = String.format(Locale("es", "ES"), "Suavidad / Cine: %.2f", sliderSilky.value)
-        lblArousal.text = String.format(Locale("es", "ES"), "Expresividad: %.2f", sliderArousal.value)
-        lblMelody.text = String.format(Locale("es", "ES"), "Melodía / Entonación: %.2f", sliderMelody.value)
+        lblMaturity.text = "Madurez / 40 años: ${(sliderMaturity.value * 100).toInt()}%"
+        lblAuthority.text = "Autoridad / Firmeza: ${(sliderAuthority.value * 100).toInt()}%"
+        lblSmooth.text = "Suavidad / Cine: ${(sliderSmooth.value * 100).toInt()}%"
+        lblExpr.text = "Expresividad situacional: ${(sliderExpr.value * 100).toInt()}%"
         lblSpeed.text = String.format(Locale("es", "ES"), "Velocidad: %.2f×", sliderSpeed.value)
-        lblSteps.text = "Calidad (pasos difusión): ${sliderSteps.value.toInt()}"
     }
 
     private fun saveCurrentProfile() {
@@ -151,14 +139,11 @@ class MainActivity : AppCompatActivity() {
         }
         profile = VoiceProfile(
             mode = mode,
-            age = sliderAge.value,
-            authorityDeep = sliderDeep.value,
-            silkyCinema = sliderSilky.value,
-            expressivenessArousal = sliderArousal.value,
-            melodySingsong = sliderMelody.value,
-            clarityAntiShrill = 0.0f,
-            speedFactor = sliderSpeed.value,
-            diffusionSteps = sliderSteps.value.toInt()
+            maturity = sliderMaturity.value,
+            authority = sliderAuthority.value,
+            cinemaSmooth = sliderSmooth.value,
+            expressiveness = sliderExpr.value,
+            speedFactor = sliderSpeed.value
         )
         VoiceSettingsStore.save(applicationContext, profile)
         updateSliderLabels()
@@ -170,22 +155,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialButton>(R.id.btnPresetCine).setOnClickListener {
-            etSample.setText("En la quietud de la madrugada, una sola decisión puede cambiar el destino de toda una ciudad.")
+            etSample.setText("En la quietud de la madrugada, una sola decisión puede cambiar el corazón de la ciudad.")
         }
         findViewById<MaterialButton>(R.id.btnPresetAutoridad).setOnClickListener {
-            etSample.setText("¡Atención! Aviso importante: se requiere tu confirmación inmediata antes de continuar.")
+            etSample.setText("¡Atención! Aviso importante: se requiere tu confirmación inmediata a las 14:30.")
         }
         findViewById<MaterialButton>(R.id.btnPresetPregunta).setOnClickListener {
-            etSample.setText("¿Qué película, artículo o audiolibro te gustaría escuchar ahora mismo en tu teléfono?")
+            etSample.setText("¿Qué noticia, canción o audiolibro te apetece escuchar hoy en tu teléfono?")
         }
         findViewById<MaterialButton>(R.id.btnPresetCalma).setOnClickListener {
-            etSample.setText("Respira despacio, baja la mirada y descansa. Todo está tranquilo esta noche.")
+            etSample.setText("Respira despacio, baja la luz y descansa. Todo está tranquilo esta noche.")
         }
 
         chipGroupMode.setOnCheckedStateChangeListener { _, _ -> saveCurrentProfile() }
 
         val sliderChangeListener = Slider.OnChangeListener { _, _, _ -> saveCurrentProfile() }
-        listOf(sliderAge, sliderDeep, sliderSilky, sliderArousal, sliderMelody, sliderSpeed, sliderSteps)
+        listOf(sliderMaturity, sliderAuthority, sliderSmooth, sliderExpr, sliderSpeed)
             .forEach { it.addOnChangeListener(sliderChangeListener) }
 
         findViewById<MaterialButton>(R.id.btnResetVoice).setOnClickListener {
@@ -218,7 +203,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 tvStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.cinema_green))
-                tvStatus.text = "● Lista (100% offline · 44,1 kHz)"
+                tvStatus.text = "● Lista · Castellano (es-ES · c/z θ) · 24 kHz"
             } catch (e: Exception) {
                 tvStatus.text = "● Error cargando modelo: ${e.localizedMessage}"
             }
@@ -267,15 +252,15 @@ class MainActivity : AppCompatActivity() {
         saveCurrentProfile()
         cancelPlayback.set(false)
         btnSpeak.text = "Detener"
-        tvPlaybackInfo.text = "Sintetizando offline…"
+        tvPlaybackInfo.text = "Sintetizando offline en castellano…"
 
         activeJob = uiScope.launch {
             try {
-                val (pcm, sr, situations, totalMs, totalDur) = withContext(Dispatchers.IO) {
+                val bundle = withContext(Dispatchers.IO) {
                     engine.ensureInitialized()
-                    val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 240)
+                    val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
                     val pcmOut = ByteArrayOutputStream()
-                    val silenceGap = ByteArray((engine.sampleRate * 0.22f).toInt() * 2)
+                    val silenceGap = ByteArray((engine.sampleRate * 0.20f).toInt() * 2)
                     val labels = LinkedHashSet<String>()
                     var elapsed = 0L
                     var duration = 0f
@@ -295,26 +280,26 @@ class MainActivity : AppCompatActivity() {
                         duration += res.durationSec
                         if (idx < chunks.lastIndex) {
                             pcmOut.write(silenceGap)
-                            duration += 0.22f
+                            duration += 0.20f
                         }
                     }
                     SynthBundle(pcmOut.toByteArray(), engine.sampleRate, labels.joinToString(" + "), elapsed, duration)
                 }
 
-                if (cancelPlayback.get() || pcm.isEmpty()) {
+                if (cancelPlayback.get() || bundle.pcm.isEmpty()) {
                     btnSpeak.text = "Escuchar prueba"
                     return@launch
                 }
 
-                val rtf = if (totalDur > 0.01f) (totalMs / 1000f) / totalDur else 0f
+                val rtf = if (bundle.durationSec > 0.01f) (bundle.elapsedMs / 1000f) / bundle.durationSec else 0f
                 tvPlaybackInfo.text = String.format(
                     Locale("es", "ES"),
                     "Tono: %s · %.1fs de audio · generado en %.1fs (RTF %.2f×)",
-                    situations, totalDur, totalMs / 1000f, rtf
+                    bundle.situations, bundle.durationSec, bundle.elapsedMs / 1000f, rtf
                 )
 
                 withContext(Dispatchers.IO) {
-                    playPcm16(pcm, sr)
+                    playPcm16(bundle.pcm, bundle.sampleRate)
                 }
             } catch (e: Exception) {
                 tvPlaybackInfo.text = "Error: ${e.localizedMessage}"
@@ -374,12 +359,12 @@ class MainActivity : AppCompatActivity() {
 
         uiScope.launch {
             try {
-                val fileName = "ValeriaCine_${System.currentTimeMillis()}.wav"
+                val fileName = "ValeriaCine_Castellano_${System.currentTimeMillis()}.wav"
                 val savedLocation = withContext(Dispatchers.IO) {
                     engine.ensureInitialized()
-                    val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 240)
+                    val chunks = SpanishTextNormalizer.splitIntoChunks(text, maxLen = 200)
                     val pcmOut = ByteArrayOutputStream()
-                    val silenceGap = ByteArray((engine.sampleRate * 0.22f).toInt() * 2)
+                    val silenceGap = ByteArray((engine.sampleRate * 0.20f).toInt() * 2)
                     for ((idx, chunk) in chunks.withIndex()) {
                         val sit = SituationalProsodyAnalyzer.analyze(chunk, profile.mode)
                         val res = engine.synthesizeChunk(chunk, profile, sit) ?: continue
@@ -407,12 +392,12 @@ class MainActivity : AppCompatActivity() {
         header.put("WAVE".toByteArray(Charsets.US_ASCII))
         header.put("fmt ".toByteArray(Charsets.US_ASCII))
         header.putInt(16)
-        header.putShort(1) // PCM
-        header.putShort(1) // Mono
+        header.putShort(1)
+        header.putShort(1)
         header.putInt(sampleRate)
         header.putInt(byteRate)
-        header.putShort(2) // Block align
-        header.putShort(16) // Bits per sample
+        header.putShort(2)
+        header.putShort(16)
         header.put("data".toByteArray(Charsets.US_ASCII))
         header.putInt(pcm.size)
         return header.array() + pcm
