@@ -1,15 +1,14 @@
-name: Build & Publish Release APK
+name: Build & Test (no signing)
 
 on:
+  push:
+    branches:
+      - main
+  pull_request:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Release tag to attach the APK to"
-        required: true
-        default: "v3.1.0"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-android:
@@ -46,32 +45,6 @@ jobs:
         run: |
           python3 scripts/fetch_assets.py
 
-      - name: Generate release signing keystore
+      - name: Run unit tests and debug build
         run: |
-          mkdir -p keystore
-          PASS=$(openssl rand -hex 16)
-          keytool -genkeypair -keystore keystore/voz-cine-release.jks \
-            -alias vozcine -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "${PASS}" -keypass "${PASS}" \
-            -dname "CN=Voz Cine TTS, OU=Personal, O=VozCine, L=Madrid, ST=Madrid, C=ES"
-          printf "storeFile=keystore/voz-cine-release.jks\nstorePassword=%s\nkeyAlias=vozcine\nkeyPassword=%s\n" "${PASS}" "${PASS}" > signing.properties
-
-      - name: Run unit tests and assemble signed release APK
-        run: |
-          gradle --no-daemon testDebugUnitTest assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk VozCineTTS-A56-v3.1-Deleite.apk
-          ls -lh VozCineTTS-A56-v3.1-Deleite.apk
-
-      - name: Upload APK as workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: VozCineTTS-A56-v3.1-Deleite
-          path: VozCineTTS-A56-v3.1-Deleite.apk
-          retention-days: 30
-
-      - name: Upload APK to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          gh release upload "${TAG}" VozCineTTS-A56-v3.1-Deleite.apk --clobber
+          gradle --no-daemon testDebugUnitTest assembleDebug
