@@ -1,0 +1,27 @@
+# Built artifacts & caches
+.gradle/
+build/
+app/build/
+.cache/
+local.properties
+*.apk
+*.aab
+
+# Large downloaded ONNX models (re-fetch via scripts/fetch_assets.py)
+app/src/main/assets/models/*.onnx
+app/src/main/assets/models/tts.json
+app/src/main/assets/models/unicode_indexer.bin
+app/src/main/assets/voices/*.bin
+
+# Signing keystore & credentials
+keystore/
+*.jks
+*.keystore
+signing.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+__pycache__/
+*.pyc

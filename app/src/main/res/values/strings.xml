@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Voz Cine TTS</string>
+    <string name="engine_label">Voz Cine TTS · Valeria (Offline es-ES)</string>
+    <string name="subtitle">Motor de voz neuronal 100% offline · 44,1 kHz</string>
+    <string name="default_sample_text">En la quietud de la madrugada, una sola decisión puede cambiar el destino de toda una ciudad. ¿Preparado para escuchar con claridad, cercanía y autoridad?</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VozCineTTS" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/cinema_gold</item>
+        <item name="colorOnPrimary">@color/cinema_bg</item>
+        <item name="colorSecondary">@color/cinema_gold</item>
+        <item name="android:windowBackground">@color/cinema_bg</item>
+        <item name="android:statusBarColor">@color/cinema_bg</item>
+        <item name="android:navigationBarColor">@color/cinema_bg</item>
+        <item name="colorSurface">@color/cinema_surface</item>
+        <item name="colorOnSurface">@color/cinema_text</item>
+    </style>
+</resources>
